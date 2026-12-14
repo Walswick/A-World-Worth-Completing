@@ -1,0 +1,747 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Greenlands — A World Worth Completing</title>
+<style>
+:root{--bg:#101a18;--panel:#1b2b26;--panel2:#243830;--line:#3d594b;--text:#edf4e9;--muted:#a9bba9;--gold:#e8c779;--green:#8fca91;--red:#d88778;--blue:#8ebbd5}*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#0d1715,#17251f 55%,#101a18);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}button,select{font:inherit}button{background:#365744;border:1px solid #587c61;color:#f4f7ef;padding:9px 13px;border-radius:9px;cursor:pointer}button:hover{filter:brightness(1.15)}button:disabled{opacity:.4;cursor:not-allowed}.app{max-width:1200px;margin:auto;padding:16px}.top{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.brand h1{font-family:Georgia,serif;font-size:27px;margin:0;color:#e8d8a7}.brand small{color:var(--muted)}.resources{display:flex;gap:8px;flex-wrap:wrap}.pill{background:#20352c;border:1px solid var(--line);padding:7px 10px;border-radius:20px;color:var(--gold);font-weight:650}.tabs{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.tabs button{background:#1b2a24;border-color:#344b3e}.tabs button.active{background:#526e4d;border-color:#91ad79}.layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(260px,.85fr);gap:14px}.panel{background:linear-gradient(160deg,#20332b,#192720);border:1px solid var(--line);border-radius:14px;padding:15px;box-shadow:0 8px 24px #0003}.panel h2,.panel h3{font-family:Georgia,serif;margin:0 0 10px;color:#e8d8a7}.muted{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.card{background:#263c31;border:1px solid #46624e;border-radius:11px;padding:12px}.card h3{font-family:inherit;font-size:16px;margin:0 0 5px;color:#eaf2df}.card p{margin:4px 0;color:var(--muted);font-size:13px}.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.bar{height:8px;background:#101b16;border-radius:10px;overflow:hidden;margin:7px 0}.bar i{display:block;height:100%;background:linear-gradient(90deg,#7aa86e,#c4d78d);width:0%}.small{font-size:12px;color:var(--muted)}.log{max-height:280px;overflow:auto;font-size:13px}.log div{padding:6px 0;border-bottom:1px solid #34483c}.enemy{font-size:40px;text-align:center;padding:10px}.stat{display:inline-block;margin:3px 5px 3px 0;padding:4px 8px;background:#18271f;border-radius:7px;font-size:12px}.list{display:grid;gap:8px}.skill{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center}.skill .bar{grid-column:1/-1}.notice{padding:10px;background:#2e3e2c;border-left:3px solid var(--gold);border-radius:8px;margin:8px 0}.danger{color:var(--red)}.good{color:var(--green)}.locked{opacity:.65}.footer{margin-top:15px;text-align:center;color:#718879;font-size:12px}@media(max-width:760px){.layout{grid-template-columns:1fr}.app{padding:10px}.brand h1{font-size:23px}}
+</style></head>
+<body><div class="app">
+<header class="top"><div class="brand"><h1>✦ A WORLD WORTH COMPLETING</h1><small>World I · The Greenlands</small></div><div class="resources" id="resources"></div></header>
+<nav class="tabs" id="tabs"></nav><main id="main"></main><div class="footer">Your journey is saved automatically on this device · Offline progress is calculated when you return</div>
+</div>
+<script>
+const $=s=>document.querySelector(s);const fmt=n=>Math.floor(n).toLocaleString();const cap=(n,a,b)=>Math.max(a,Math.min(b,n));
+const XP99=13034431;function xpForLevel(l){if(l<=1)return 0;let p=0;for(let i=1;i<l;i++)p+=Math.floor(i+300*Math.pow(2,i/7));return Math.floor(p/4)}function levelFromXp(x){let l=1;while(l<99&&x>=xpForLevel(l+1))l++;return l}
+const skillNames=['Attack','Strength','Defense','Vitality','Ranged','Magic','Slayer','Mining','Woodcutting','Fishing','Farming','Hunter','Crafting','Smithing','Cooking','Herblore','Fletching','Runecrafting','Construction','Real-life Vitality','Connection','Achievement'];
+const areas=[['Willowbrook Farmlands','🌾','A gentle patchwork of farms and meadows.','Chicklet','Wheat','Softwood',1],['Whispering Woods','🌲','Old trees, quiet paths, and curious woodland life.','Mossling','Wood','Wild Herb',3],['Silverstream Riverlands','🌊','Clear water winds through the heart of Greenlands.','Brookfin','Fish','River Reed',5],['Windward Hills','🌤️','Open slopes where the wind carries distant calls.','Hillhare','Ore','Hillflower',8],['Oldstone Ruins','🏛️','Weathered stones conceal forgotten stories.','Ruinling','Stone','Old Coin',12],['Briarwood Thicket','🌿','A dense tangle of thorn and hidden nests.','Briarfox','Hardwood','Thornleaf',16],['Mistfen Marshes','🌫️','Still pools and pale lights shimmer in the mist.','Fenwisp','Bog Ore','Glowcap',21],['The Hollowdeep','🕳️','A quiet opening into the roots beneath the land.','Gloomkin','Deep Ore','Moonroot',28]];
+const creatures={Chicklet:{emoji:'🐥',rarity:'Common',hp:16,atk:2,role:'Gathering',bonus:'A cheerful companion for early journeys.'},Mossling:{emoji:'🍃',rarity:'Common',hp:24,atk:4,role:'Support',bonus:'Small boost to gathering finds.'},Brookfin:{emoji:'🐟',rarity:'Uncommon',hp:32,atk:5,role:'Support',bonus:'Improves fishing yield.'},Hillhare:{emoji:'🐇',rarity:'Uncommon',hp:40,atk:7,role:'Combat',bonus:'Quick strikes in battle.'},Ruinling:{emoji:'🪨',rarity:'Rare',hp:52,atk:9,role:'Defense',bonus:'Steady defensive support.'},Briarfox:{emoji:'🦊',rarity:'Rare',hp:60,atk:11,role:'Combat',bonus:'Improves combat damage.'},Fenwisp:{emoji:'🧚',rarity:'Epic',hp:68,atk:13,role:'Discovery',bonus:'Helps uncover unusual finds.'},Gloomkin:{emoji:'🌑',rarity:'Epic',hp:80,atk:16,role:'Combat',bonus:'A powerful late-Greenlands ally.'}};
+// Every original starter/region mascot has an explicit, obtainable capture method.
+// This closes a roster gap where the first eight creatures had no capture cost defined.
+Object.assign(creatures,{
+ Chicklet:{...creatures.Chicklet,method:'Hunter Trap',mat:'Capture Kit',cost:1,skill:'Hunter',desc:'A friendly meadow bird that is easy to approach.'},
+ Mossling:{...creatures.Mossling,method:'Befriend',mat:'Cooked Fish',cost:1,skill:'Cooking',desc:'A gentle woodland sprout that responds to a simple meal.'},
+ Brookfin:{...creatures.Brookfin,method:'Fishing Bait',mat:'Fish',cost:2,skill:'Fishing',desc:'A bright river fish attracted to fresh bait.'},
+ Hillhare:{...creatures.Hillhare,method:'Farmed Seeds',mat:'Wheat',cost:3,skill:'Farming',desc:'A quick hill-dweller lured by gathered grain.'},
+ Ruinling:{...creatures.Ruinling,method:'Mineral Bait',mat:'Stone',cost:3,skill:'Mining',desc:'A small stone creature drawn to mineral fragments.'},
+ Briarfox:{...creatures.Briarfox,method:'Baited Trap',mat:'Thornleaf',cost:2,skill:'Hunter',desc:'A wary fox approached with a careful woodland trap.'},
+ Fenwisp:{...creatures.Fenwisp,method:'Light Lure',mat:'Glowcap',cost:1,skill:'Herblore',desc:'A marshlight spirit drawn to a soft herbal glow.'},
+ Gloomkin:{...creatures.Gloomkin,method:'Runic Lure',mat:'Moonroot',cost:2,skill:'Runecrafting',desc:'A deep-cavern creature attracted by a runic offering.'}
+});
+const defaultState=()=>({gold:80,level:1,xp:{},mats:{Wheat:0,Softwood:0,Wood:0,'Wild Herb':0,Fish:0,'River Reed':0,Ore:0,Hillflower:0,Stone:0,'Old Coin':0,Hardwood:0,Thornleaf:0,'Bog Ore':0,Glowcap:0,'Deep Ore':0,Moonroot:0,Meat:0},area:0,enemy:0,enemyHp:0,kills:{},creatures:{},team:[],shiny:{},equipment:{weapon:0,armor:0,tool:0},artifacts:[],activeArtifact:null,unlocked:[0],activities:{},last:Date.now(),log:['Welcome to Willowbrook. Your adventure begins here.'],tab:'Home',farm:0,recipes:{},quests:{},realLife:{},discoveries:['Willowbrook Village'],bosses:{},quests:{},artifacts:[],settings:{offlineCap:8}});
+let S;try{S={...defaultState(),...JSON.parse(localStorage.getItem('greenlands-save')||'{}')}}catch(e){S=defaultState()}S.xp||={};S.mats||={};S.creatures||={};S.team||=[];S.unlocked||=[0];S.log||=[];S.activities||={};
+function save(){S.last=Date.now();localStorage.setItem('greenlands-save',JSON.stringify(S));renderTop()}function log(t){S.log.unshift(t);S.log=S.log.slice(0,80);save()}
+function addXp(skill,n){S.xp[skill]=(S.xp[skill]||0)+n;S.sessionXp=S.sessionXp||{};S.sessionXp[skill]=(S.sessionXp[skill]||0)+n}function lvl(skill){return levelFromXp(S.xp[skill]||0)}function skillBonus(){return 1+(lvl('Achievement')-1)*.002+(lvl('Connection')-1)*.001}
+function addMat(m,n){S.mats[m]=(S.mats[m]||0)+n}function has(m,n){return(S.mats[m]||0)>=n}function spend(m,n){if(!has(m,n))return false;S.mats[m]-=n;return true}
+function renderTop(){let mats=['gold','Wheat','Wood','Ore','Fish'];$('#resources').innerHTML=mats.map(k=>`<span class="pill">${k==='gold'?'🪙':({Wheat:'🌾',Wood:'🪵',Ore:'⛏️',Fish:'🐟'}[k])} ${fmt(k==='gold'?S.gold:S.mats[k]||0)}</span>`).join('')}
+const tabList=['Home','World Map','Combat','Gathering','Production','Equipment','Companions','Skills','Compendium','Real Life','House','Quest Journal'];
+function setTab(t){S.tab=t;render();save()}function btn(t,fn,disabled=false){return `<button ${disabled?'disabled':''} onclick="${fn}">${t}</button>`}
+function card(title,desc,action,disabled=false,extra=''){return `<div class="card"><h3>${title}</h3><p>${desc}</p>${extra}${action?`<div style="margin-top:9px">${action}</div>`:''}</div>`}
+function areaCard(a,i){let unlocked=S.unlocked.includes(i);return card(`${a[1]} ${a[0]}`,a[2]+` Required Slayer level ${a[6]}.`,unlocked?btn('Explore',`goArea(${i})`):`<span class="small locked">🔒 ${a[6]} Slayer</span>`,false,`<span class="stat">${unlocked?'Discovered':'Undiscovered'}</span>`)}
+function render(){renderTop();$('#tabs').innerHTML=tabList.map(t=>`<button class="${S.tab===t?'active':''}" onclick="setTab('${t}')">${t}</button>`).join('');let html='';switch(S.tab){case'Home':html=home();break;case'World Map':html=world();break;case'Combat':html=combat();break;case'Gathering':html=gathering();break;case'Production':html=production();break;case'Equipment':html=equipment();break;case'Companions':html=companions();break;case'Skills':html=skills();break;case'Compendium':html=compendium();break;case'Real Life':html=realLife();break;case'House':html=house();break;case'Quest Journal':html=questJournal();break;}$('#main').innerHTML=html;}
+function home(){let total=Object.keys(S.creatures).filter(k=>S.creatures[k]).length;return `<div class="layout"><section class="panel"><h2>Willowbrook Village</h2><p class="muted">A peaceful home base at the edge of a much larger world. Choose an activity and let your progress build.</p><div class="grid">${card('🗺️ World Map','Discover eight regions across the Greenlands.',btn('Explore Map',"setTab('World Map')"))}${card('⚔️ Adventure','Fight creatures, earn materials, and discover companions.',btn('Enter Combat',"setTab('Combat')"))}${card('🛠️ Workshop','Turn gathered resources into useful equipment and supplies.',btn('Open Workshop',"setTab('Production')"))}${card('📖 Grand Compendium',`${total}/${Object.keys(creatures).length} Greenlands species registered.`,btn('View Collection',"setTab('Compendium')"))}</div><div class="notice">The Greenlands are peaceful near the village, but each region holds new creatures, materials, recipes, and discoveries.</div><h3>Current Progress</h3><div class="grid"><div class="card"><b>${fmt(S.gold)} gold</b><p>Available currency</p></div><div class="card"><b>${Object.keys(S.mats).reduce((a,k)=>a+(S.mats[k]||0),0)} materials</b><p>Across ${Object.keys(S.mats).filter(k=>S.mats[k]>0).length} resource types</p></div><div class="card"><b>${total}/8</b><p>Creature species discovered</p></div><div class="card"><b>${S.discoveries.length}</b><p>Locations discovered</p></div></div></section><aside class="panel"><h2>Journey Log</h2><div class="log">${S.log.map(x=>`<div>${x}</div>`).join('')}</div></aside></div>`}
+function world(){return `<section class="panel"><h2>The Greenlands</h2><p class="muted">Eight regions surround Willowbrook Village. Progress through skills, discoveries, and quests—not combat power alone.</p><div class="grid">${areas.map(areaCard).join('')}</div></section>`}
+function goArea(i){if(!S.unlocked.includes(i))return;S.area=i;S.enemyHp=0;if(!S.discoveries.includes(areas[i][0]))S.discoveries.push(areas[i][0]);log(`Discovered ${areas[i][0]}.`);setTab('Combat')}
+function currentEnemy(){let a=areas[S.area];return {name:a[3],hp:18+S.area*17,atk:2+S.area*2,emoji:['🐔','🍄','🐟','🐐','🗿','🦊','👻','🦇'][S.area]}}
+function combat(){let e=currentEnemy();if(!S.enemyHp)S.enemyHp=e.hp;let attack=5+lvl('Attack')*1.4+lvl('Strength')*.8+teamAttackPower();let ehp=S.enemyHp;return `<div class="layout"><section class="panel"><h2>⚔️ ${areas[S.area][0]}</h2><p class="muted">Automatic encounters. Active attacks improve your pace; combat never permanently removes progress.</p><div class="card"><div class="enemy">${e.emoji}</div><h3 style="text-align:center">${e.name}</h3><div class="bar"><i style="width:${ehp/e.hp*100}%"></i></div><p style="text-align:center">${fmt(ehp)} / ${e.hp} health</p><div class="row"><span class="stat">Your estimated hit: ${fmt(attack)}</span><span class="stat">Enemy strength: ${e.atk}</span></div><div class="row" style="margin-top:12px">${btn('Attack', 'attackEnemy()')}${btn(S.creatures[e.name]?'Captured': 'Catch · 1 Capture Kit', 'captureEnemy()',!!S.creatures[e.name]||!has('Capture Kit',1))}${btn('Change Region',"setTab('World Map')")}</div></div><h3>Area Progress</h3><p>${fmt(S.kills[e.name]||0)} ${e.name} defeated</p><p class="small">Meet each region's creature here and catch it with a crafted Capture Kit. Hunter skill improves your chances.</p></section><aside class="panel"><h2>Area Rewards</h2><div class="grid">${card('🪙 Gold','A little gold from every encounter.')}${card('📦 Materials',`${areas[S.area][4]}, ${areas[S.area][5]}, and creature-specific finds.`)}${card('✨ Discoveries','Rare finds and companion records are permanent.')}</div></aside></div>`}
+function attackEnemy(){let e=currentEnemy();let dmg=5+lvl('Attack')*1.4+lvl('Strength')*.8+teamAttackPower();S.enemyHp=(S.enemyHp||e.hp)-dmg;addXp('Attack',4+S.area);addXp('Strength',3+S.area);addXp('Defense',1+S.area);addXp('Vitality',1+S.area);if(S.enemyHp<=0){S.enemyHp=e.hp;S.kills[e.name]=(S.kills[e.name]||0)+1;S.companionXp||={};S.team.forEach(k=>{S.companionXp[k]=(S.companionXp[k]||0)+15});S.gold+=4+S.area*3;addMat(areas[S.area][4],1+Math.floor(Math.random()*2));if(Math.random()<.25)addMat(areas[S.area][5],1);addXp('Slayer',5+S.area*2);if(regionKillCount(S.area)>=20&&S.area<7&&!S.unlocked.includes(S.area+1)){S.unlocked.push(S.area+1);log(`The path to ${areas[S.area+1][0]} is now open.`)}}save();render()}
+function captureEnemy(){let e=currentEnemy();if(S.creatures[e.name]){log(`${e.name} is already in your Compendium.`);return}if(!spend('Capture Kit',1))return;let rarity=creatures[e.name]?.rarity||'Common';let tierChance={Common:.65,Uncommon:.55,Rare:.45,Epic:.35,Legendary:.25}[rarity]||.45;let chance=Math.min(.8,tierChance+Math.floor((lvl('Hunter')-1)/10)*.03);addXp('Hunter',12+S.area*2);if(Math.random()<chance){S.creatures[e.name]=true;S.companionXp||={};S.companionXp[e.name]=0;log(`Captured ${e.name}! It has been added to your Compendium.`)}else log(`${e.name} escaped. Your Hunter skill gained experience.`);save();render()}
+function gathering(){let options=[['Mining','Ore','⛏️',3],['Woodcutting','Wood','🪓',3],['Fishing','Fish','🎣',3],['Farming','Wheat','🌾',3],['Hunter','Meat','🪤',3]];return `<section class="panel"><h2>Gathering</h2><p class="muted">Choose an activity. Gathering continues while you are away, within your offline limit.</p><div class="grid">${options.map(([sk,m,ic,n])=>card(`${ic} ${sk}`,`Gather ${m} over time. Current level ${lvl(sk)}.`,btn(S.activities[sk]?'Stop':'Start',`toggleActivity('${sk}','${m}')`),false,`<span class="stat">${fmt(S.mats[m]||0)} ${m}</span>`)).join('')}</div><div class="notice">Activities can run in parallel. Higher skill levels improve yield and unlock better resources in later regions.</div></section>`}
+function toggleActivity(sk,m){if(S.activities[sk])delete S.activities[sk];else S.activities[sk]={mat:m,started:Date.now()};log(`${S.activities[sk]?'Started':'Stopped'} ${sk}.`);save();render()}
+function production(){let recipes=[['Cooked Fish','Fish',2,'gold',8,'Cooking',10],['Fletching Bundle','Wood',8,'gold',25,'Fletching',20],['Bronze Tool','Ore',6,'Wood',3,'Smithing',18],['Herb Tonic','Wild Herb',2,'gold',12,'Herblore',16],['Capture Kit','Wood',3,'Wheat',2,'Crafting',20],['Stone Storehouse','Stone',12,'Wood',8,'Construction',25],['Willowwood Sword','Wood',10,'Ore',4,'Smithing',35],['Leatherbound Vest','Meat',8,'Ore',5,'Smithing',30],['Gatherer’s Hatchet','Wood',8,'Ore',3,'Smithing',28],['Ironbark Sword','Hardwood',14,'Ore',10,'Smithing',90],['Runed Staff','Wild Herb',8,'Old Coin',3,'Smithing',85]];return `<section class="panel"><h2>Willowbrook Workshop</h2><p class="muted">Recipes consume real materials. Skills unlock improved recipes as you progress.</p><div class="grid">${recipes.map(([name,m,a,m2,b,sk,xp])=>card(name,`${a} ${m} + ${b} ${m2} · ${sk} XP ${xp}`,btn('Craft',`craft('${name}','${m}',${a},'${m2}',${b},'${sk}',${xp})`,!has(m,a)||!has(m2,b)),false,`<span class="stat">${fmt(S.mats[m]||0)} ${m}</span> <span class="stat">${fmt(S.mats[m2]||0)} ${m2}</span>`)).join('')}</div></section>`}
+function craft(name,m,a,m2,b,sk,xp){if(!has(m,a)||!has(m2,b))return;spend(m,a);spend(m2,b);addXp(sk,xp);S.totalCrafted=(S.totalCrafted||0)+1;if(name==='Capture Kit')addMat('Capture Kit',1);else if(name==='Cooked Fish')addMat('Cooked Fish',1);else if(name==='Fletching Bundle')addMat('Fletching Bundle',1);else if(name==='Stone Storehouse')S.house=(S.house||0)+1;else S.equipment[name]=(S.equipment[name]||0)+1;log(`Crafted ${name}.`);save();render()}
+const gearDefs={
+'Willowwood Sword':{slot:'weapon',icon:'🗡️',attack:5,defense:0,desc:'A reliable first weapon, carved from local willow.'},
+'Ironbark Sword':{slot:'weapon',icon:'⚔️',attack:14,defense:0,desc:'A sturdy blade made from dense ironbark and ore.'},
+'Runed Staff':{slot:'weapon',icon:'🪄',attack:12,defense:0,desc:'A focus for careful spellcraft.'},
+'Leatherbound Vest':{slot:'armor',icon:'🦺',attack:0,defense:5,desc:'Light protection for the road.'},
+'Gatherer’s Hatchet':{slot:'tool',icon:'🪓',attack:0,defense:0,gather:0.08,desc:'A dependable tool that improves gathering yields.'}
+};
+function equippedBonus(slot){let name=S.equipped?.[slot];return name&&gearDefs[name]?gearDefs[name]:{attack:0,defense:0,gather:0}}
+function artifactSlots(){return 1+Math.min(2,Object.values(S.bosses||{}).filter(x=>x&&x.defeated).length>=4?2:Object.values(S.bosses||{}).filter(x=>x&&x.defeated).length>=2?1:0)}
+function artifactEffect(name){let i=areas.findIndex((a)=>guardians?.some(g=>g.artifact===name));let effects=[{attack:2,gather:0,desc:'+2 combat damage'},{attack:0,gather:.05,desc:'+5% gathering yield'},{attack:3,gather:0,desc:'+3 combat damage'},{attack:0,gather:.08,desc:'+8% gathering yield'},{attack:4,gather:0,desc:'+4 combat damage'},{attack:0,gather:.1,desc:'+10% gathering yield'},{attack:5,gather:0,desc:'+5 combat damage'},{attack:7,gather:.05,desc:'+7 combat damage and +5% gathering'}];return effects[Math.max(0,i)]||{attack:1,gather:0,desc:'+1 combat damage'}}
+function equipment(){S.equipped=S.equipped||{};let owned=Object.entries(gearDefs).filter(([n])=>(S.equipment[n]||0)>0);let slots=['weapon','armor','tool'];let equipped=slots.map(sl=>{let n=S.equipped[sl];return card(`${sl[0].toUpperCase()+sl.slice(1)} Slot`,n?`${gearDefs[n].icon} ${n}`:'Nothing equipped',n?btn('Unequip',`equipGear('${n}')`):null,false,n?`<span class="stat">${gearDefs[n].desc}</span>`:'<span class="small">No item equipped</span>')}).join('');let inventory=owned.length?owned.map(([n,d])=>card(`${d.icon} ${n}`,d.desc,btn(S.equipped[d.slot]===n?'Equipped':`Equip · ${d.slot}`,`equipGear('${n}')`,S.equipped[d.slot]===n),false,`<span class="stat">${d.attack?`+${d.attack} attack`:''} ${d.defense?`+${d.defense} defense`:''} ${d.gather?`+${Math.round(d.gather*100)}% gathering`:''}</span> · Owned: ${S.equipment[n]}`)).join(''):'<p class="muted">No equipment crafted yet. Visit the Workshop to make your first item.</p>';let arts=(S.artifacts||[]).map(n=>{let on=(S.activeArtifacts||[]).includes(n),ef=artifactEffect(n);return card(`✨ ${n}`,ef.desc,btn(on?'Unequip':'Equip',`toggleArtifact('${n}')`,!on&&(S.activeArtifacts||[]).length>=artifactSlots()),false,`<span class="stat">${on?'Equipped':'In Compendium'}</span>`) }).join('');return `<section class="panel"><h2>Equipment & Artifacts</h2><p class="muted">All equipment is made through Smithing. Enemies never drop gear; equipment stays useful without becoming a progression treadmill.</p><h3>Equipped Gear</h3><div class="grid">${equipped}</div><div class="notice">Current bonuses: +${equippedBonus('weapon').attack+(S.activeArtifacts||[]).reduce((n,a)=>n+artifactEffect(a).attack,0)} attack · +${equippedBonus('armor').defense} defense · +${Math.round(equippedBonus('tool').gather*100)}% gathering</div><h3>Equipment Inventory</h3><div class="grid">${inventory}</div><h3>Artifacts · ${ (S.activeArtifacts||[]).length}/${artifactSlots()} equipped</h3><p class="small muted">Artifacts are permanent discoveries. Equip a limited selection; additional slots unlock by defeating regional guardians.</p><div class="grid">${arts||'<p class="muted">Defeat regional guardians to discover your first artifacts.</p>'}</div></section>`}
+function equipGear(name){S.equipped=S.equipped||{};let d=gearDefs[name];if(!d)return;if(S.equipped[d.slot]===name)delete S.equipped[d.slot];else if((S.equipment[name]||0)>0)S.equipped[d.slot]=name;save();render()}
+function toggleArtifact(name){S.activeArtifacts=S.activeArtifacts||[];let i=S.activeArtifacts.indexOf(name);if(i>=0)S.activeArtifacts.splice(i,1);else if(S.activeArtifacts.length<artifactSlots()&&S.artifacts.includes(name))S.activeArtifacts.push(name);save();render()}
+const evolutions={Chicklet:{name:'Meadowhen',emoji:'🐓',rarity:'Uncommon',hp:34,atk:7,role:'Gathering',bonus:'Improves gathering finds.',mat:'Wheat',cost:25},Mossling:{name:'Elderbloom',emoji:'🌺',rarity:'Uncommon',hp:42,atk:8,role:'Support',bonus:'Improves support and gathering.',mat:'Wood',cost:25},Brookfin:{name:'Silverfin',emoji:'🐠',rarity:'Rare',hp:52,atk:10,role:'Support',bonus:'Improves fishing yield.',mat:'Fish',cost:25},Hillhare:{name:'Galejack',emoji:'🐇',rarity:'Rare',hp:64,atk:14,role:'Combat',bonus:'Deals stronger companion damage.',mat:'Meat',cost:25},Ruinling:{name:'Runeguard',emoji:'🛡️',rarity:'Epic',hp:82,atk:16,role:'Defense',bonus:'A sturdy defensive companion.',mat:'Stone',cost:25},Briarfox:{name:'Thornstalker',emoji:'🦊',rarity:'Epic',hp:90,atk:21,role:'Combat',bonus:'Deals powerful companion damage.',mat:'Hardwood',cost:20},Fenwisp:{name:'Willowlight',emoji:'✨',rarity:'Legendary',hp:98,atk:23,role:'Discovery',bonus:'Improves unusual discoveries.',mat:'Glowcap',cost:20},Gloomkin:{name:'Hollowwyrm',emoji:'🐉',rarity:'Legendary',hp:120,atk:30,role:'Combat',bonus:'A formidable Greenlands ally.',mat:'Moonroot',cost:20}};
+Object.entries(evolutions).forEach(([base,e])=>{creatures[e.name]={emoji:e.emoji,rarity:e.rarity,hp:e.hp,atk:e.atk,role:e.role,bonus:e.bonus}});
+function companionLevel(k){return 1+Math.floor((S.companionXp?.[k]||0)/50)}
+function companions(){let list=Object.keys(evolutions);return `<section class="panel"><h2>Companions</h2><p class="muted">Bring up to three companions. Active companions earn experience from victories. At level 10, a creature can evolve once using a regional material.</p><div class="notice">Active team: ${S.team.length}/3 · ${S.team.join(', ')||'No companions selected'}</div><div class="grid">${list.map(k=>{let c=creatures[k],owned=!!S.creatures[k],active=S.team.includes(k),xp=S.companionXp?.[k]||0,lv=companionLevel(k),ev=evolutions[k],evolved=ev&&!!S.creatures[ev.name],can=owned&&ev&&!evolved&&lv>=10&&has(ev.mat,ev.cost);let detail=owned?`Level ${lv} · ${fmt(xp)} companion XP. ${c.rarity} · ${c.role}. ${c.bonus}`:`${c.rarity} · ${c.role}. ${c.bonus}`;let action=owned?`${btn(active?'Remove':'Add to Team',`teamToggle('${k}')`,!active&&S.team.length>=3)} ${ev&&!evolved?btn(can?`Evolve · ${ev.cost} ${ev.mat}`:`Evolve at Lv. 10 · ${ev.cost} ${ev.mat}`,`evolveCompanion('${k}')`,!can):''}`:'<span class="small locked">Not yet discovered</span>';return card(`${c.emoji} ${k}`,detail,action,false,`<span class="stat">ATK ${c.atk}</span> <span class="stat">HP ${c.hp}</span>${owned?`<div class="bar"><i style="width:${Math.min(100,(xp%50)/50*100)}%"></i></div>`:''}${evolved?`<p class="good small">Evolved into ${ev.name}</p>`:''}`)}).join('')}${Object.entries(evolutions).filter(([k,v])=>S.creatures[v.name]).map(([k,v])=>card(`${v.emoji} ${v.name}`,`Evolved form · ${v.rarity} · ${v.role}. ${v.bonus}`,S.team.includes(v.name)?btn('Remove',`teamToggle('${v.name}')`):btn('Add to Team',`teamToggle('${v.name}')`,S.team.length>=3),false,`<span class="stat">ATK ${v.atk}</span> <span class="stat">HP ${v.hp}</span><span class="good small">Permanently registered</span>`)).join('')}</div></section>`}
+function evolveCompanion(k){let ev=evolutions[k];if(!ev||!S.creatures[k]||S.creatures[ev.name]||companionLevel(k)<10||!has(ev.mat,ev.cost))return;spend(ev.mat,ev.cost);creatures[ev.name]={emoji:ev.emoji,rarity:ev.rarity,hp:ev.hp,atk:ev.atk,role:ev.role,bonus:ev.bonus};S.creatures[ev.name]=true;S.companionXp||={};S.companionXp[ev.name]=S.companionXp[k]||0;if(S.team.includes(k))S.team=S.team.map(x=>x===k?ev.name:x);log(`${k} evolved into ${ev.name}! Its earlier form remains in your Compendium.`);save();render()}
+function teamToggle(k){if(S.team.includes(k))S.team=S.team.filter(x=>x!==k);else if(S.team.length<3)S.team.push(k);save();render()}
+const skillUnlocks={Attack:[[5,'More effective melee strikes'],[10,'Improved weapon techniques'],[20,'Advanced combat encounters']],Strength:[[5,'Higher melee damage'],[10,'Improved heavy attacks'],[20,'Advanced combat encounters']],Defense:[[5,'Stronger armor training'],[10,'Improved survivability'],[20,'Advanced combat encounters']],Vitality:[[5,'Greater health growth'],[10,'Improved vitality training'],[20,'Advanced combat encounters']],Ranged:[[5,'Basic ranged techniques'],[10,'Improved ranged damage'],[20,'Advanced ranged encounters']],Magic:[[5,'Basic spell techniques'],[10,'Improved spell damage'],[20,'Advanced runes']],Slayer:[[3,'Whispering Woods access'],[5,'Silverstream access'],[8,'Windward Hills access'],[12,'Oldstone Ruins access'],[16,'Briarwood Thicket access'],[21,'Mistfen Marshes access'],[28,'The Hollowdeep access']],Mining:[[3,'Windward Hills ore'],[8,'Oldstone stone'],[12,'Rare ruin deposits'],[28,'Deep Ore']],Woodcutting:[[3,'Whispering Woods timber'],[8,'Windward Hills hardwood'],[16,'Briarwood hardwood']],Fishing:[[3,'Silverstream fishing'],[5,'River Lure recipe']],Farming:[[3,'Whispering Woods crops'],[8,'Hillflower crops'],[21,'Moonroot crops']],Hunter:[[5,'Improved capture chance'],[16,'Thorn Trap recipe']],Crafting:[[1,'Capture Kit recipe'],[16,'Thorn Trap recipe']],Smithing:[[3,'Bronze Tool'],[5,'Gatherer’s Hatchet'],[12,'Stoneguard Armor'],[16,'Ironbark Sword'],[21,'Runed Staff'],[28,'Deepdelver Pick']],Cooking:[[1,'Cooked Fish'],[5,'Better creature offerings']],Herblore:[[8,'Hillflower Salve'],[21,'Marshlight Tonic']],Fletching:[[5,'River Lure'],[12,'Advanced field supplies']],Runecrafting:[[12,'Ancient Rune'],[28,'Deep Rune']],Construction:[[1,'Player Home rooms'],[3,'Garden expansion'],[5,'Storage improvements']], 'Real-life Vitality':[[1,'Improved fantasy Vitality XP']],Connection:[[1,'Companion effectiveness bonus']],Achievement:[[1,'Broad experience bonus across fantasy skills']]};
+function nextSkillUnlock(skill,level){let next=(skillUnlocks[skill]||[]).find(([required])=>required>level);return next?`Level ${next[0]} · ${next[1]}`:level>=99?'Mastery progression':'No additional unlock listed yet';}
+function skillActivity(skill){if(S.activities?.[skill])return `Gathering ${S.activities[skill].mat}`;if(['Attack','Strength','Defense','Vitality','Ranged','Magic','Slayer'].includes(skill)&&S.autoCombat)return 'Auto-battle';if(skill==='Farming'&&(S.farmPlots||[]).some(Boolean))return 'Crops growing';return 'Idle';}
+function skills(){let groups={'Combat':['Attack','Strength','Defense','Vitality','Ranged','Magic','Slayer'],'Gathering':['Mining','Woodcutting','Fishing','Farming','Hunter'],'Production':['Crafting','Smithing','Cooking','Herblore','Fletching','Runecrafting','Construction'],'Real Life':['Real-life Vitality','Connection','Achievement']};let sessionHours=Math.max((Date.now()-(S.sessionStartedAt||Date.now()))/3600000,1/60);return `<section class="panel"><h2>Skills</h2><p class="muted">Twenty-two skills. Level 99 requires 13,034,431 XP. XP continues beyond 99 and contributes to Mastery.</p>${Object.entries(groups).map(([g,ss])=>`<h3 style="margin-top:16px">${g}</h3><div class="grid">${ss.map(s=>{let x=S.xp[s]||0,l=lvl(s),floor=xpForLevel(l),next=l>=99?XP99:xpForLevel(l+1),pct=l>=99?100:Math.max(0,Math.min(100,(x-floor)/Math.max(1,next-floor)*100)),rate=Math.floor((S.sessionXp?.[s]||0)/sessionHours);return `<div class="card skill"><b>${s}</b><span>Lv. ${l}</span><div class="bar"><i style="width:${pct}%"></i></div><span class="small">${fmt(x)} lifetime XP · ${l>=99?'Mastery unlocked':fmt(Math.max(0,next-x))+' XP to next level'}</span><span class="small">${fmt(rate)} XP/hr this session · ${skillActivity(s)}</span><span class="small">Next: ${nextSkillUnlock(s,l)}</span></div>`}).join('')}</div>`).join('')}</section>`}
+function compendium(){let species=Object.keys(creatures);return `<section class="panel"><h2>Grand Compendium</h2><p class="muted">A permanent record of everything discovered across every world. Prestige will never erase these records.</p><div class="grid">${card('Bestiary',`${Object.keys(S.kills).length}/40 species encountered.`,null)}${card('Companions',`${species.filter(k=>S.creatures[k]).length}/40 registered.`,null)}${card('Materials',`${Object.keys(S.mats).filter(k=>S.mats[k]>0).length} resource types collected.`,null)}${card('Locations',`${S.discoveries.length}/17 places discovered.`,null)}${card('Artifacts','Artifacts will be found through bosses, secrets, quests, and skill milestones.',null)}${card('Relics','Rare historical discoveries await deeper exploration.',null)}</div><h3 style="margin-top:18px">Bestiary</h3><div class="grid">${species.map(k=>card(`${creatures[k].emoji} ${k}`,S.creatures[k]?'Registered':'Undiscovered',null,false,`<span class="stat">${S.kills[k]||0} defeated</span>`)).join('')}</div></section>`}
+function realLife(){let quests=[['Move your body','Real-life Vitality',20,'Complete a walk, run, ride, or strength session.'],['Be present with family','Connection',20,'Give someone your undivided attention.'],['Make meaningful progress','Achievement',20,'Complete a useful task, learn, or move a project forward.']];return `<section class="panel"><h2>Real-life Progress</h2><p class="muted">Real life is a source of positive progress—not a penalty system. No streaks, guilt, or missed-day punishments.</p><div class="grid">${quests.map(([name,sk,xp,desc])=>card(name,desc,btn('Log Activity',`realXp('${sk}',${xp},'${name}')`),false,`<span class="stat">+${xp} ${sk} XP</span>`)).join('')}</div><div class="notice">Vitality supports endurance, Connection strengthens companions, and Achievement provides broad account-wide bonuses across every fantasy skill.</div></section>`}
+function realXp(sk,xp,name){addXp(sk,xp);log(`${name} logged. +${xp} ${sk} XP.`);save();render()}
+function house(){return `<section class="panel"><h2>Player Home</h2><p class="muted">Build a home over time with Construction. Rooms provide practical upgrades and places to display your collection.</p><div class="grid">${[['Storage','Expand material capacity.','Wood',10,'Stone',5],['Workshop','Improve production capacity.','Wood',15,'Ore',8],['Trophy Room','Display rare discoveries.','Wood',20,'Stone',12],['Garden','Support farming.','Wheat',10,'Wood',8],['Menagerie','Celebrate collected companions.','Wood',18,'Meat',5],['Training Grounds','Improve training efficiency.','Stone',15,'Wood',15]].map(([n,d,m,a,m2,b])=>card(n,d,btn('Build',`build('${n}','${m}',${a},'${m2}',${b})`,!has(m,a)||!has(m2,b)),false,`<span class="small">${a} ${m} + ${b} ${m2}</span>`)).join('')}</div><p class="small">Completed structures: ${JSON.stringify(S.buildings||{})}</p></section>`}
+function build(n,m,a,m2,b){if(!spend(m,a)||!spend(m2,b))return;S.buildings||={};S.buildings[n]=(S.buildings[n]||0)+1;addXp('Construction',30);log(`Built or upgraded ${n}.`);save();render()}
+// Region access has both a combat route and a peaceful skill route.
+const regionSkillRoutes={1:['Farming',3],2:['Fishing',5],3:['Woodcutting',8],4:['Mining',12],5:['Hunter',16],6:['Herblore',21],7:['Mining',28]};
+function canAccessArea(i){if(S.unlocked.includes(i))return true;let route=regionSkillRoutes[i];return !!route&&lvl(route[0])>=route[1]}
+function areaCard(a,i){let open=canAccessArea(i),route=regionSkillRoutes[i];let routeText=route?` or ${route[0]} level ${route[1]}`:'';return card(`${a[1]} ${a[0]}`,a[2]+` Unlock: ${a[6]} Slayer${routeText}.`,open?btn('Explore',`goArea(${i})`):`<span class="small locked">🔒 ${a[6]} Slayer${routeText}</span>`,false,`<span class="stat">${open?'Discovered':'Undiscovered'}</span>`)}
+function goArea(i){if(!canAccessArea(i))return;if(!S.unlocked.includes(i))S.unlocked.push(i);S.area=i;S.enemyHp=0;if(!S.discoveries.includes(areas[i][0])){S.discoveries.push(areas[i][0]);log(`Discovered ${areas[i][0]} through exploration.`)}setTab('Combat')}
+// World I quest journal and regional guardians
+const guardians=[
+{name:'The Meadowback',emoji:'🦬',hp:180,atk:5,artifact:'Meadowheart Charm',desc:'A gentle giant protecting the old farm paths.'},
+{name:'The Rootbound Warden',emoji:'🌳',hp:320,atk:9,artifact:'Whispering Seed',desc:'An ancient tree spirit stirred by careless footsteps.'},
+{name:'The Silvermaw',emoji:'🐊',hp:480,atk:13,artifact:'Riverglass Pendant',desc:'A river guardian whose scales shine like water.'},
+{name:'The Galehorn',emoji:'🦌',hp:680,atk:18,artifact:'Windward Feather',desc:'A swift guardian of the high ridges.'},
+{name:'The Stone Sentinel',emoji:'🗿',hp:900,atk:23,artifact:'Oldstone Sigil',desc:'A watchful construct left by a forgotten people.'},
+{name:'The Briar Matriarch',emoji:'🕷️',hp:1200,atk:29,artifact:'Briarheart Brooch',desc:'The keeper of the thicket’s hidden paths.'},
+{name:'The Fen Lantern',emoji:'🦉',hp:1550,atk:36,artifact:'Mistfen Lantern',desc:'A mysterious spirit guiding lost travelers.'},
+{name:'The Hollow King',emoji:'🐉',hp:2100,atk:44,artifact:'Crown of the Deep',desc:'The ancient presence beneath the Greenlands.'}
+];
+const questDefs=[
+{id:'first_steps',title:'A New Beginning',desc:'Defeat 5 Chicklets in the Willowbrook Farmlands.',goal:5,kind:'kills',target:'Chicklet',reward:35},
+{id:'gatherer',title:'Useful Hands',desc:'Gather 20 Wheat, Wood, or Ore.',goal:20,kind:'gathered',target:'any',reward:45},
+{id:'maker',title:'A Maker’s Mark',desc:'Craft your first item in the workshop.',goal:1,kind:'crafted',target:'any',reward:50},
+{id:'companion',title:'A Friend on the Road',desc:'Register your first companion.',goal:1,kind:'companions',target:'any',reward:60},
+{id:'guardian',title:'A Regional Challenge',desc:'Defeat a Greenlands regional guardian.',goal:1,kind:'bosses',target:'any',reward:100}
+];
+function questProgress(q){if(q.kind==='kills')return S.kills[q.target]||0;if(q.kind==='gathered')return S.totalGathered||0;if(q.kind==='crafted')return S.totalCrafted||0;if(q.kind==='companions')return Object.values(S.creatures).filter(Boolean).length;if(q.kind==='bosses')return Object.values(S.bosses).filter(x=>x&&x.defeated).length;return 0}
+function questJournal(){return `<section class="panel"><h2>📜 Willowbrook Notice Board</h2><p class="muted">A handful of useful goals for the early journey. These are milestones, not deadlines—nothing expires.</p><div class="grid">${questDefs.map(q=>{let p=Math.min(q.goal,questProgress(q)),done=!!S.quests[q.id],ready=p>=q.goal&&!done;return card(`${done?'✓ ':''}${q.title}`,q.desc,done?'<span class="good">Reward claimed</span>':ready?btn(`Claim ${q.reward} gold`,`claimQuest('${q.id}')`):`<span class="small">Progress: ${p}/${q.goal}</span><div class="bar"><i style="width:${p/q.goal*100}%"></i></div>`,false,`<span class="stat">Reward: ${q.reward} gold</span>`) }).join('')}</div><div class="notice">The notice board will grow as you discover more of the Greenlands. Story quests and world milestones will be added as the world takes shape.</div></section>`}
+function claimQuest(id){let q=questDefs.find(x=>x.id===id);if(!q||S.quests[id]||questProgress(q)<q.goal)return;S.quests[id]=true;S.gold+=q.reward;addXp('Achievement',20);log(`Quest completed: ${q.title}. +${q.reward} gold.`);save();render()}
+function guardianCard(){let g=guardians[S.area],kills=S.kills[areas[S.area][3]]||0,st=S.bosses[S.area]||{};if(!g)return '';if(st.defeated)return card(`🏆 ${g.name}`,`Guardian defeated. Artifact recorded: ${g.artifact}.`,null,false,'<span class="good">Region guardian conquered</span>');let hp=st.hp||g.hp;return card(`${g.emoji} ${g.name}`,`${g.desc} Guardian challenge unlocks after 10 regional creature defeats.`,kills>=10?`<div class="bar"><i style="width:${hp/g.hp*100}%"></i></div><p class="small">${fmt(hp)} / ${fmt(g.hp)} health</p>${btn('Challenge Guardian',`attackGuardian()`)}`:`<span class="small locked">${Math.min(kills,10)}/10 regional defeats</span>`,false,`<span class="stat">Unique artifact: ${g.artifact}</span>`)}
+function attackGuardian(){let g=guardians[S.area],st=S.bosses[S.area]||{};if(!g||st.defeated||(S.kills[areas[S.area][3]]||0)<10)return;let hp=st.hp||g.hp;let dmg=10+lvl('Attack')*2+lvl('Strength')+teamAttackPower();hp-=dmg;addXp('Attack',12+S.area*2);addXp('Strength',8+S.area);addXp('Slayer',12+S.area*2);if(hp<=0){S.bosses[S.area]={hp:0,defeated:true};if(!S.artifacts.includes(g.artifact))S.artifacts.push(g.artifact);S.gold+=100+S.area*50;addXp('Achievement',100);log(`Guardian defeated: ${g.name}! Discovered artifact: ${g.artifact}.`)}else{S.bosses[S.area]={hp};log(`You struck ${g.name} for ${fmt(dmg)} damage. The guardian remains.`)}save();render()}
+// Preserve collection records and counters for saves made by earlier builds.
+S.totalGathered=S.totalGathered||0;S.totalCrafted=S.totalCrafted||0;S.quests=S.quests||{};S.bosses=S.bosses||{};S.artifacts=S.artifacts||[];S.companionXp=S.companionXp||{};S.equipped=S.equipped||{};S.activeArtifacts=S.activeArtifacts||[];
+const _addMat=addMat;addMat=function(m,n){_addMat(m,n);S.totalGathered=(S.totalGathered||0)+n};
+const _craft=craft;craft=function(name,m,a,m2,b,sk,xp){let before=S.totalCrafted||0;_craft(name,m,a,m2,b,sk,xp);if((S.totalCrafted||0)===before && S.equipment && (S.equipment[name]||0)>0)S.totalCrafted=(S.totalCrafted||0)+1;};
+const _combat=combat;combat=function(){let base=_combat();return base.replace('</aside></div>',`${guardianCard()}</aside></div>`)};
+
+// Gear and artifact bonuses feed directly into combat and gathering.
+const _attackEnemyGear=attackEnemy;
+attackEnemy=function(){_attackEnemyGear()};
+const _currentEnemyGear=currentEnemy;
+currentEnemy=function(){return _currentEnemyGear()};
+const _renderCombatGear=combat;
+combat=function(){let h=_renderCombatGear();return h.replace('Your estimated hit:',`Gear bonus: +${(equippedBonus('weapon').attack||0)+(S.activeArtifacts||[]).reduce((n,a)=>n+artifactEffect(a).attack,0)} · Your estimated hit:`)};
+const _addXpGear=addXp;
+addXp=function(sk,n){_addXpGear(sk,n)};
+// Apply equipped weapon and artifacts to the damage formulas used by normal and guardian combat.
+const _attackDamageBase=attackEnemy;
+attackEnemy=function(){let before= S.enemyHp;let e=currentEnemy();let dmg=5+lvl('Attack')*1.4+lvl('Strength')*.8+teamAttackPower()+(equippedBonus('weapon').attack||0)+(S.activeArtifacts||[]).reduce((n,a)=>n+artifactEffect(a).attack,0);S.enemyHp=(S.enemyHp||e.hp)-dmg;addXp('Attack',4+S.area);addXp('Strength',3+S.area);addXp('Defense',1+S.area);addXp('Vitality',1+S.area);if(S.enemyHp<=0){S.enemyHp=e.hp;S.kills[e.name]=(S.kills[e.name]||0)+1;S.companionXp||={};S.team.forEach(k=>{S.companionXp[k]=(S.companionXp[k]||0)+15});S.gold+=4+S.area*3;addMat(areas[S.area][4],1+Math.floor(Math.random()*2));if(Math.random()<.25)addMat(areas[S.area][5],1);addXp('Slayer',5+S.area*2);if(regionKillCount(S.area)>=20&&S.area<7&&!S.unlocked.includes(S.area+1)){S.unlocked.push(S.area+1);log(`The path to ${areas[S.area+1][0]} is now open.`)}}save();render()};
+const _guardianAttackGear=attackGuardian;
+attackGuardian=function(){let g=guardians[S.area],st=S.bosses[S.area]||{};if(!g||st.defeated||(S.kills[areas[S.area][3]]||0)<10)return;let hp=st.hp||g.hp;let dmg=10+lvl('Attack')*2+lvl('Strength')+teamAttackPower()+(equippedBonus('weapon').attack||0)+(S.activeArtifacts||[]).reduce((n,a)=>n+artifactEffect(a).attack,0);hp-=dmg;addXp('Attack',12+S.area*2);addXp('Strength',8+S.area);addXp('Slayer',12+S.area*2);if(hp<=0){S.bosses[S.area]={hp:0,defeated:true};if(!S.artifacts.includes(g.artifact))S.artifacts.push(g.artifact);S.gold+=100+S.area*50;addXp('Achievement',100);log(`Guardian defeated: ${g.name}! Discovered artifact: ${g.artifact}.`)}else{S.bosses[S.area]={hp};log(`You struck ${g.name} for ${fmt(dmg)} damage. The guardian remains.`)}save();render()};
+// Offline and idle simulation
+function tick(){let now=Date.now(),elapsed=Math.max(0,Math.min((now-(S.last||now))/1000/3600,S.settings.offlineCap||8));if(elapsed>0.002){for(let [sk,act] of Object.entries(S.activities)){let rate=(sk==='Mining'?2:sk==='Woodcutting'?2.2:sk==='Fishing'?1.8:sk==='Farming'?2.5:1.3)*(1+(lvl(sk)-1)*.01)*skillBonus()*companionGatherMultiplier()*(1+(equippedBonus('tool').gather||0)+(S.activeArtifacts||[]).reduce((n,a)=>n+artifactEffect(a).gather,0));let amount=Math.floor(rate*elapsed*10)/10;S.mats[act.mat]=(S.mats[act.mat]||0)+amount;S.totalGathered=(S.totalGathered||0)+amount;addXp(sk,Math.floor(elapsed*rate*2))}S.gold+=Math.floor(elapsed*4);if(Object.keys(S.activities).length)S.log.unshift(`While away: ${elapsed.toFixed(1)}h of progress collected.`);S.log=S.log.slice(0,80)}S.last=now;localStorage.setItem('greenlands-save',JSON.stringify(S))}
+// Greenlands encounter and capture pass: creatures are found in the wild and caught with a simple skill-based method.
+const greenlandsCreatures={
+Bramblefox:{emoji:'🦊',rarity:'Uncommon',hp:24,atk:4,role:'Combat',method:'Hunter Trap',mat:'Capture Kit',cost:1,skill:'Hunter',desc:'A clever fox that makes its home in the meadow hedgerows.'},
+Woolkin:{emoji:'🐑',rarity:'Common',hp:20,atk:2,role:'Support',method:'Befriend',mat:'Cooked Fish',cost:1,skill:'Cooking',desc:'A gentle woolly grazer that warms to patient travelers.'},
+Mossback:{emoji:'🐢',rarity:'Common',hp:28,atk:3,role:'Gathering',method:'Baited Trap',mat:'Wheat',cost:2,skill:'Hunter',desc:'A slow, sturdy creature that carries moss on its shell.'},
+Sunwing:{emoji:'🐦',rarity:'Rare',hp:25,atk:6,role:'Support',method:'Farmed Seeds',mat:'Wheat',cost:4,skill:'Farming',desc:'A bright-feathered bird drawn to freshly gathered seeds.'},
+Dawnstag:{emoji:'🦌',rarity:'Epic',hp:42,atk:8,role:'Discovery',method:'Hunter Trap',mat:'Capture Kit',cost:1,skill:'Hunter',desc:'A shy stag approached with a careful Hunter trap.'},
+Duskwolf:{emoji:'🐺',rarity:'Uncommon',hp:36,atk:7,role:'Combat',method:'Hunter Trap',mat:'Capture Kit',cost:1,skill:'Hunter',desc:'A watchful woodland hunter.'},
+Owlet:{emoji:'🦉',rarity:'Common',hp:18,atk:3,role:'Discovery',method:'Befriend',mat:'Cooked Fish',cost:1,skill:'Cooking',desc:'A curious little owl.'},
+Fernshell:{emoji:'🐌',rarity:'Common',hp:30,atk:2,role:'Defense',method:'Baited Trap',mat:'Wheat',cost:2,skill:'Hunter',desc:'A small forest creature with a fern-covered shell.'},
+Glowtail:{emoji:'🦎',rarity:'Rare',hp:28,atk:6,role:'Discovery',method:'Farmed Seeds',mat:'Wheat',cost:4,skill:'Farming',desc:'A lizard whose tail glimmers softly in the shade.'},
+Thornhart:{emoji:'🦌',rarity:'Epic',hp:48,atk:9,role:'Combat',method:'Hunter Trap',mat:'Capture Kit',cost:1,skill:'Hunter',desc:'A guarded woodland deer caught with a careful Hunter trap.'},
+Sylvadrake:{emoji:'🐉',rarity:'Legendary',hp:62,atk:13,role:'Combat',method:'Hunter Trap',mat:'Capture Kit',cost:1,skill:'Hunter',desc:'A rare drake of the old forest.'},
+Boglet:{emoji:'🐸',rarity:'Common',hp:34,atk:4,role:'Support',method:'Baited Trap',mat:'Wheat',cost:2,skill:'Hunter',desc:'A marsh-dwelling little amphibian.'},
+Mudscale:{emoji:'🦎',rarity:'Uncommon',hp:42,atk:6,role:'Defense',method:'Hunter Trap',mat:'Capture Kit',cost:1,skill:'Hunter',desc:'A sturdy marsh reptile.'},
+Mireglow:{emoji:'✨',rarity:'Rare',hp:34,atk:8,role:'Discovery',method:'Farmed Seeds',mat:'Wheat',cost:4,skill:'Farming',desc:'A small light-bearing spirit of the wetlands.'},
+Fenwhisper:{emoji:'🧚',rarity:'Epic',hp:44,atk:10,role:'Support',method:'Befriend',mat:'Wild Herb',cost:3,skill:'Herblore',desc:'A quiet spirit that follows the marsh winds.'},
+Moonheron:{emoji:'🪶',rarity:'Epic',hp:50,atk:11,role:'Discovery',method:'Dawn Encounter',mat:'Capture Kit',cost:1,skill:'Hunter',desc:'A pale heron most often glimpsed at dawn.'},
+Crystalmole:{emoji:'🦫',rarity:'Uncommon',hp:58,atk:9,role:'Gathering',method:'Baited Trap',mat:'Wheat',cost:2,skill:'Hunter',desc:'A burrowing creature with mineral-bright claws.'},
+Gloomwing:{emoji:'🦇',rarity:'Rare',hp:52,atk:12,role:'Combat',method:'Hunter Trap',mat:'Capture Kit',cost:1,skill:'Hunter',desc:'A silent flier of the deep caverns.'},
+Shardling:{emoji:'💎',rarity:'Epic',hp:64,atk:13,role:'Defense',method:'Farmed Seeds',mat:'Wheat',cost:4,skill:'Farming',desc:'A living shard that gathers deep-earth energy.'},
+Umbradrake:{emoji:'🐲',rarity:'Legendary',hp:78,atk:17,role:'Combat',method:'Dawn Encounter',mat:'Capture Kit',cost:1,skill:'Hunter',desc:'A secretive drake from the oldest depths.'}
+};
+Object.assign(creatures,greenlandsCreatures);
+Object.assign(creatures,{Boglet:{...creatures.Boglet,method:'Fishing Bait',mat:'Fish',cost:2,skill:'Fishing',desc:'A marsh amphibian drawn to a baited line.'},Mudscale:{...creatures.Mudscale,method:'Aquatic Trap',mat:'Capture Kit',cost:1,skill:'Hunter',desc:'A sturdy aquatic reptile caught with a careful trap.'},Mireglow:{...creatures.Mireglow,method:'Light Lure',mat:'Glowcap',cost:1,skill:'Herblore',desc:'A light-bearing marsh spirit drawn to a prepared lure.'},Fenwhisper:{...creatures.Fenwhisper,method:'Herbal Offering',mat:'Wild Herb',cost:3,skill:'Herblore',desc:'A quiet spirit that responds to a gentle herbal offering.'},Moonheron:{...creatures.Moonheron,method:'Night Fishing',mat:'Fish',cost:3,skill:'Fishing',desc:'A pale heron that can be approached with patient night fishing.'},Crystalmole:{...creatures.Crystalmole,method:'Mineral Bait',mat:'Ore',cost:2,skill:'Mining',desc:'A burrowing creature attracted to mineral-rich bait.'},Gloomwing:{...creatures.Gloomwing,method:'Hunter Net',mat:'Capture Kit',cost:1,skill:'Hunter',desc:'A silent flier caught with a carefully placed net.'},Shardling:{...creatures.Shardling,method:'Crystal Trap',mat:'Deep Ore',cost:2,skill:'Crafting',desc:'A living shard drawn into a simple crystal trap.'},Umbradrake:{...creatures.Umbradrake,method:'Runic Lure',mat:'Moonroot',cost:2,skill:'Runecrafting',desc:'A secretive drake drawn by a runic lure.'}});
+const regionEncounters=[
+['Chicklet','Bramblefox','Woolkin','Mossback','Sunwing','Dawnstag'],
+['Duskwolf','Owlet','Fernshell','Glowtail','Thornhart','Sylvadrake','Mossling'],
+['Brookfin'],['Hillhare'],['Ruinling'],['Briarfox'],['Boglet','Mudscale','Mireglow','Fenwhisper','Moonheron','Fenwisp'],
+['Crystalmole','Gloomwing','Shardling','Umbradrake','Gloomkin']
+];
+function encounterForArea(){let pool=regionEncounters[S.area]||[areas[S.area][3]],hour=new Date().getHours(),available=pool.filter(n=>creatures[n]?.method!=='Dawn Encounter'||(hour>=5&&hour<8));if(!available.length)available=pool.filter(n=>creatures[n]?.method!=='Dawn Encounter');if(!S.encounter||!pool.includes(S.encounter)||!available.includes(S.encounter)||S.encounterArea!==S.area){S.encounter=available[Math.floor(Math.random()*available.length)];S.encounterArea=S.area;S.enemyHp=0}return S.encounter}
+const _baseCurrentEnemy=currentEnemy;
+currentEnemy=function(){let name=encounterForArea(),c=creatures[name]||{},base=_baseCurrentEnemy();return {name,hp:c.hp||base.hp,atk:c.atk||base.atk,emoji:c.emoji||base.emoji,rarity:c.rarity||'Common'}};
+function captureMethodText(c){return ({'Hunter Trap':'Use a Capture Kit and Hunter skill.','Befriend':'Offer a simple food and use Cooking.','Baited Trap':'Use bait and Hunter skill.','Farmed Seeds':'Offer farmed seeds and use Farming.','Dawn Encounter':'Find it during a dawn encounter and use a Capture Kit.','Fishing Bait':'Use Fish and Fishing.','Aquatic Trap':'Use a Capture Kit and Hunter skill.','Light Lure':'Use Glowcap and Herblore.','Herbal Offering':'Use Wild Herbs and Herblore.','Night Fishing':'Use Fish and Fishing.','Mineral Bait':'Use Ore and Mining.','Hunter Net':'Use a Capture Kit and Hunter skill.','Crystal Trap':'Use Deep Ore and Crafting.','Runic Lure':'Use Moonroot and Runecrafting.'})[c.method]||'Use the relevant skill and capture material.'}
+function captureCostReady(c){return has(c.mat,c.cost)}
+function combat(){let e=currentEnemy(),c=creatures[e.name]||{},attack=5+lvl('Attack')*1.4+lvl('Strength')*.8+teamAttackPower()+(equippedBonus('weapon').attack||0)+(S.activeArtifacts||[]).reduce((n,a)=>n+artifactEffect(a).attack,0),owned=!!S.creatures[e.name],method=c.method||'Hunter Trap',canCatch=!owned&&captureCostReady(c);let catchLabel=owned?'Captured':`Try ${method} · ${c.cost} ${c.mat}`;return `<div class="layout"><section class="panel"><h2>⚔️ ${areas[S.area][0]}</h2><p class="muted">Wild creatures appear as you explore. Defeat them for materials, or use the right skill to catch them.</p><div class="card"><div class="enemy">${e.emoji}</div><h3 style="text-align:center">${e.name}</h3><p style="text-align:center" class="small">${e.rarity||'Common'} · ${c.role||'Wild creature'}</p><div class="bar"><i style="width:${Math.max(0,e.hp?((S.enemyHp||e.hp)/e.hp*100):100)}%"></i></div><p style="text-align:center">${fmt(S.enemyHp||e.hp)} / ${e.hp} health</p><div class="row"><span class="stat">Your estimated hit: ${fmt(attack)}</span><span class="stat">Hunter Lv. ${lvl('Hunter')}</span></div><div class="row" style="margin-top:12px">${btn('Attack','attackEnemy()')}${btn(owned?'Already Caught':catchLabel,'captureEnemy()',owned||!canCatch)}${btn('Change Region',"setTab('World Map')")}</div><p class="small">${c.desc||''} ${captureMethodText(c)}</p>${!canCatch&&!owned?`<p class="small locked">Need ${c.cost} ${c.mat} to try this capture.</p>`:''}</div><h3>Area Progress</h3><p>${fmt(S.kills[e.name]||0)} ${e.name} defeated · ${Object.keys(S.creatures).filter(k=>S.creatures[k]).length} companions caught</p>${guardianCard()}</section><aside class="panel"><h2>Encounter Notes</h2><div class="grid">${card('Wildlife','Every creature shown here can be caught. Rare creatures are harder to catch.',null)}${card('Skill methods','Hunter traps, bait, befriending, farmed seeds, and special encounters keep capture tied to your skills.',null)}${card('Regional finds',`${regionEncounters[S.area].filter(n=>S.creatures[n]).length}/${regionEncounters[S.area].length} local creatures caught.`,null)}</div></aside></div>`}
+function captureEnemy(){let e=currentEnemy(),c=creatures[e.name]||{};if(S.creatures[e.name])return;if(!captureCostReady(c)){log(`You need ${c.cost} ${c.mat} to try catching ${e.name}.`);return}if(!spend(c.mat,c.cost))return;let skill=c.skill||'Hunter',rarityChance={Common:.72,Uncommon:.62,Rare:.48,Epic:.34,Legendary:.22,Mythic:.12}[c.rarity]||.5;let chance=Math.min(.88,rarityChance+Math.max(0,lvl(skill)-1)*.012);if(c.method==='Dawn Encounter')chance*=.85;addXp(skill,10+S.area*2);if(Math.random()<chance){S.creatures[e.name]=true;S.companionXp||={};S.companionXp[e.name]=0;S.discoveries||=[];log(`Caught ${e.name}! It is now registered in your Compendium.`)}else log(`${e.name} slipped away. Your ${skill} skill gained experience.`);save();render()}
+const _attackEnemyEncounter=attackEnemy;
+attackEnemy=function(){let e=currentEnemy(),c=creatures[e.name]||{},dmg=5+lvl('Attack')*1.4+lvl('Strength')*.8+teamAttackPower()+(equippedBonus('weapon').attack||0)+(S.activeArtifacts||[]).reduce((n,a)=>n+artifactEffect(a).attack,0);S.enemyHp=(S.enemyHp||e.hp)-dmg;addXp('Attack',4+S.area);addXp('Strength',3+S.area);addXp('Defense',1+S.area);addXp('Vitality',1+S.area);if(S.enemyHp<=0){S.kills[e.name]=(S.kills[e.name]||0)+1;S.gold+=4+S.area*3;addMat(areas[S.area][4],1+Math.floor(Math.random()*2));if(Math.random()<.25)addMat(areas[S.area][5],1);addXp('Slayer',5+S.area*2);S.companionXp||={};S.team.forEach(k=>S.companionXp[k]=(S.companionXp[k]||0)+15);S.enemyHp=0;S.encounter='';S.encounterArea=-1;if(regionKillCount(S.area)>=20&&S.area<7&&!S.unlocked.includes(S.area+1))S.unlocked.push(S.area+1);log(`${e.name} defeated. A new wild encounter approaches.`)}save();render()};
+// Equipment remains a Smithing product; non-equipment utility recipes keep their own skills.
+const _productionBeforeSmithing=production;
+production=function(){let h=_productionBeforeSmithing();return h.replace('Wooden Bow','Wooden Bow (Fletching supply)').replace('All equipment is made through Smithing','All equipment is made through Smithing')};
+
+// Legacy/common wildlife uses the same straightforward capture rules.
+Object.entries(creatures).forEach(([name,c])=>{if(!c.method){c.method='Hunter Trap';c.mat='Capture Kit';c.cost=1;c.skill='Hunter';c.desc=c.desc||'A wild creature native to this region.'}});
+function companions(){let entries=Object.entries(creatures);return `<section class="panel"><h2>Companions</h2><p class="muted">Catch creatures in the wild, then bring up to three on your journey. Active companions gain experience when you win encounters.</p><div class="notice">Active team: ${S.team.length}/3 · ${S.team.join(', ')||'No companions selected'}</div><div class="grid">${entries.map(([k,c])=>{let owned=!!S.creatures[k],active=S.team.includes(k),xp=S.companionXp?.[k]||0,ev=evolutions[k],evolved=ev&&!!S.creatures[ev.name],can=owned&&ev&&!evolved&&companionLevel(k)>=10&&has(ev.mat,ev.cost);return card(`${c.emoji} ${k}`,owned?`Level ${companionLevel(k)} · ${fmt(xp)} XP · ${c.rarity} · ${c.role}. ${c.bonus}`:`${c.rarity} · ${c.role}. ${c.bonus}`,owned?`${btn(active?'Remove from Team':'Add to Team',`teamToggle('${k}')`,!active&&S.team.length>=3)} ${ev&&!evolved?btn(can?`Evolve · ${ev.cost} ${ev.mat}`:`Evolve at Lv. 10`, `evolveCompanion('${k}')`,!can):''}`:'<span class="small locked">Not caught yet · find in its region</span>',false,`<span class="stat">ATK ${c.atk}</span> <span class="stat">HP ${c.hp}</span>${owned?`<div class="bar"><i style="width:${Math.min(100,(xp%50)/50*100)}%"></i></div>`:''}${evolved?`<p class="good small">Evolved into ${ev.name}</p>`:''}`)}).join('')}</div></section>`}
+
+// Start one gathering activity so first-time play has a gentle intro
+if(!localStorage.getItem('greenlands-save')){S.activities.Farming={mat:'Wheat',started:Date.now()};S.discoveries=['Willowbrook Village']}
+// Expand the quieter middle regions with additional catchable Greenlands wildlife.
+const midlandCreatures={
+Reedling:{emoji:'🐸',rarity:'Common',hp:34,atk:4,role:'Gathering',bonus:'A helpful riverbank forager.',method:'Fishing Bait',mat:'Fish',cost:1,skill:'Fishing',desc:'A small reed-colored river companion.'},
+Ripplefin:{emoji:'🐠',rarity:'Uncommon',hp:40,atk:6,role:'Support',bonus:'A lively companion from Silverstream.',method:'Fishing Bait',mat:'Fish',cost:2,skill:'Fishing',desc:'A quick fish that follows gentle currents.'},
+Shellkip:{emoji:'🦀',rarity:'Rare',hp:48,atk:7,role:'Defense',bonus:'A sturdy little river guardian.',method:'Baited Trap',mat:'River Reed',cost:3,skill:'Hunter',desc:'A bright-shelled creature found among the river stones.'},
+Cloudhare:{emoji:'🐇',rarity:'Common',hp:42,atk:5,role:'Gathering',bonus:'A sure-footed hill companion.',method:'Farmed Seeds',mat:'Wheat',cost:3,skill:'Farming',desc:'A pale hare that grazes on the windy slopes.'},
+Windram:{emoji:'🐏',rarity:'Uncommon',hp:52,atk:8,role:'Defense',bonus:'A dependable defensive companion.',method:'Befriend',mat:'Cooked Fish',cost:2,skill:'Cooking',desc:'A sturdy ram that roams the high grass.'},
+Skydart:{emoji:'🦅',rarity:'Rare',hp:46,atk:10,role:'Discovery',bonus:'Keeps watch over distant paths.',method:'Hunter Trap',mat:'Capture Kit',cost:1,skill:'Hunter',desc:'A swift bird that circles the highest ridges.'},
+Dustimp:{emoji:'👺',rarity:'Common',hp:54,atk:7,role:'Support',bonus:'A curious finder of old things.',method:'Herbal Offering',mat:'Wild Herb',cost:2,skill:'Herblore',desc:'A harmless little spirit among the old stones.'},
+Glyphowl:{emoji:'🦉',rarity:'Uncommon',hp:58,atk:9,role:'Discovery',bonus:'A keen-eyed ruin companion.',method:'Befriend',mat:'Cooked Fish',cost:2,skill:'Cooking',desc:'An owl with faint markings like ancient script.'},
+Stonewarden:{emoji:'🗿',rarity:'Epic',hp:78,atk:13,role:'Defense',bonus:'A steadfast guardian of forgotten places.',method:'Mineral Bait',mat:'Stone',cost:4,skill:'Mining',desc:'A small animated sentinel awakened among the ruins.'},
+Bramblekit:{emoji:'🦔',rarity:'Common',hp:62,atk:8,role:'Defense',bonus:'A prickly but loyal companion.',method:'Baited Trap',mat:'Hardwood',cost:2,skill:'Hunter',desc:'A shy creature tucked beneath the thorn bushes.'},
+Thornling:{emoji:'🌱',rarity:'Uncommon',hp:68,atk:10,role:'Gathering',bonus:'A natural companion of the thicket.',method:'Farmed Seeds',mat:'Thornleaf',cost:3,skill:'Farming',desc:'A little plant spirit that follows the changing seasons.'},
+Rootdrake:{emoji:'🐲',rarity:'Epic',hp:88,atk:16,role:'Combat',bonus:'A powerful protector of Briarwood.',method:'Runic Lure',mat:'Wild Herb',cost:4,skill:'Runecrafting',desc:'A young drake that nests beneath the oldest roots.'}
+};
+Object.assign(creatures,midlandCreatures);
+regionEncounters[2]=['Brookfin','Reedling','Ripplefin','Shellkip'];
+regionEncounters[3]=['Hillhare','Cloudhare','Windram','Skydart'];
+regionEncounters[4]=['Ruinling','Dustimp','Glyphowl','Stonewarden'];
+regionEncounters[5]=['Briarfox','Bramblekit','Thornling','Rootdrake'];
+// Keep the Compendium's collection target grounded in the actual roster.
+function greenlandsCollectionCount(){return Object.keys(creatures).length}
+// Shiny discovery and collection: a simple, permanent variant record.
+S.shiny=S.shiny||{};
+const _encounterForAreaShiny=encounterForArea;
+encounterForArea=function(){let previous=S.encounter, name=_encounterForAreaShiny();if(name!==previous){S.encounterShiny=Math.random()<1/256;}return name};
+const _currentEnemyShiny=currentEnemy;
+currentEnemy=function(){let e=_currentEnemyShiny();if(S.encounterShiny)e.shiny=true;return e};
+const _combatShiny=combat;
+combat=function(){let html=_combatShiny();if(S.encounterShiny)html=html.replace('</h3><p style="text-align:center" class="small">','</h3><p style="text-align:center"><span class="stat">✨ SHINY ENCOUNTER</span></p><p style="text-align:center" class="small">');return html};
+const _captureEnemyShiny=captureEnemy;
+captureEnemy=function(){let e=currentEnemy(),wasShiny=!!S.encounterShiny,owned=!!S.creatures[e.name];_captureEnemyShiny();if(!owned&&S.creatures[e.name]&&wasShiny){S.shiny[e.name]=true;log(`✨ Shiny ${e.name} registered! Its special form is permanently recorded.`);save();render()}};
+const _evolveCompanionShiny=evolveCompanion;
+evolveCompanion=function(k){let ev=evolutions[k],wasShiny=!!S.shiny[k];_evolveCompanionShiny(k);if(ev&&S.creatures[ev.name]&&wasShiny){S.shiny[ev.name]=true;save();render()}};
+function compendium(){let species=Object.keys(creatures),caught=species.filter(k=>S.creatures[k]).length,shiny=species.filter(k=>S.shiny[k]).length,defeated=species.filter(k=>(S.kills[k]||0)>0).length;return `<section class="panel"><h2>Grand Compendium</h2><p class="muted">A permanent record of Greenlands discoveries. Every creature, shiny form, material, location, and artifact contributes to completion.</p><div class="grid">${card('Bestiary',`${defeated}/${species.length} species encountered.`,null)}${card('Companions',`${caught}/${species.length} species caught.`,null)}${card('Shiny Bestiary',`${shiny}/${species.length} shiny forms discovered.`,null)}${card('Materials',`${Object.keys(S.mats).filter(k=>S.mats[k]>0).length} resource types collected.`,null)}${card('Locations',`${S.discoveries.length}/17 places discovered.`,null)}${card('Artifacts',`${(S.artifacts||[]).length}/8 regional artifacts found.`,null)}</div><h3 style="margin-top:18px">Creature Collection</h3><p class="small muted">Shiny creatures are rare wild encounters (1 in 256). Catch one to permanently register its special form. Shiny status carries through evolution.</p><div class="grid">${species.map(k=>{let c=creatures[k],owned=!!S.creatures[k],seen=(S.kills[k]||0)>0;return card(`${c.emoji} ${k}${S.shiny[k]?' ✨':''}`,owned?(S.shiny[k]?'Caught · Shiny':'Caught'):(seen?'Encountered':'Undiscovered'),null,false,`<span class="stat">${S.kills[k]||0} defeated</span> ${S.shiny[k]?'<span class="good">Shiny registered</span>':''}`)}).join('')}</div><h3 style="margin-top:18px">Regional Completion</h3><div class="grid">${regionEncounters.map((pool,i)=>{let n=pool.filter(k=>S.creatures[k]).length;return card(areas[i][0],`${n}/${pool.length} creatures caught`,null,false,`<div class="bar"><i style="width:${n/pool.length*100}%"></i></div>`)}).join('')}</div></section>`}
+
+
+// Simple location-based gathering: each region has two local resources and a natural skill.
+const regionGatherSkills=['Farming','Woodcutting','Fishing','Mining','Mining','Woodcutting','Mining','Mining'];
+function gathering(){
+ const a=areas[S.area],skill=regionGatherSkills[S.area],primary=a[4],secondary=a[5];
+ const local=card(`${a[1]} Gather ${primary}`,`Collect local ${primary} with ${skill} (level ${lvl(skill)}).`,btn('Gather',`gatherLocal()`),false,`<span class="stat">Owned: ${fmt(S.mats[primary]||0)}</span>`);
+ const rare=card(`Search for ${secondary}`,`Look for a smaller amount of a region-specific material.`,btn('Search',`searchLocal()`),false,`<span class="stat">Owned: ${fmt(S.mats[secondary]||0)}</span>`);
+ let options=[['Mining','Ore','⛏️'],['Woodcutting','Wood','🪓'],['Fishing','Fish','🎣'],['Farming','Wheat','🌾'],['Hunter','Meat','🪤']];
+ return `<section class="panel"><h2>Gathering · ${a[0]}</h2><p class="muted">Gather common materials over time, or search this region for its local resources. Activities continue while you are away.</p><div class="grid">${local}${rare}${options.map(([sk,m,ic])=>card(`${ic} ${sk}`,`Gather ${m} over time. Level ${lvl(sk)}.`,btn(S.activities[sk]?'Stop':'Start',`toggleActivity('${sk}','${m}')`),false,`<span class="stat">${fmt(S.mats[m]||0)} ${m}</span>`)).join('')}</div><div class="notice">You can keep background gathering running while exploring. Local searches are quick, simple actions that provide region-specific materials.</div></section>`;
+}
+function gatherLocal(){let a=areas[S.area],sk=regionGatherSkills[S.area],amount=Math.floor((2+Math.floor(Math.random()*3)+Math.floor(lvl(sk)/15))*companionGatherMultiplier());addMat(a[4],amount);addXp(sk,8+S.area*3);if(Math.random()<.35){addMat(a[5],1);log(`Found a little extra ${a[5]}.`)}log(`Gathered ${amount} ${a[4]} in ${a[0]}.`);save();render()}
+function searchLocal(){let a=areas[S.area],sk=regionGatherSkills[S.area];if(Math.random()<companionDiscoveryChance(.72)){addMat(a[5],1);log(`Found ${a[5]} in ${a[0]}.`)}else{addMat(a[4],1);log(`Found a small amount of ${a[4]} instead.`)}addXp(sk,5+S.area*2);save();render()}
+
+// Startup is called after all Greenlands systems and recipe data are initialized.
+
+// Greenlands production pass: one clear recipe list, with every piece of gear made by Smithing.
+const greenlandsRecipes=[
+ {name:'Cooked Fish',skill:'Cooking',level:1,a:'Fish',qtyA:2,b:'River Reed',qtyB:1,out:'Cooked Fish',qty:1,xp:12,desc:'A simple meal used to befriend gentle creatures.'},
+ {name:'Capture Kit',skill:'Crafting',level:1,a:'Wood',qtyA:3,b:'Wheat',qtyB:2,out:'Capture Kit',qty:1,xp:20,desc:'A basic kit for catching wild companions.'},
+ {name:'Hunter Bait',skill:'Hunter',level:1,a:'Meat',qtyA:1,b:'Wheat',qtyB:1,out:'Hunter Bait',qty:2,xp:10,desc:'Simple bait for creatures that prefer a familiar scent.'},
+ {name:'River Lure',skill:'Fletching',level:5,a:'River Reed',qtyA:2,b:'Fish',qtyB:1,out:'River Lure',qty:2,xp:18,desc:'A lure for river and lakeside encounters.'},
+ {name:'Hillflower Salve',skill:'Herblore',level:8,a:'Hillflower',qtyA:2,b:'Wild Herb',qtyB:1,out:'Hillflower Salve',qty:1,xp:24,desc:'A soothing preparation made from hillside plants.'},
+ {name:'Ancient Rune',skill:'Runecrafting',level:12,a:'Old Coin',qtyA:1,b:'Wild Herb',qtyB:2,out:'Ancient Rune',qty:1,xp:30,desc:'A small rune used in later-world recipes.'},
+ {name:'Thorn Trap',skill:'Crafting',level:16,a:'Thornleaf',qtyA:2,b:'Hardwood',qtyB:1,out:'Thorn Trap',qty:1,xp:32,desc:'A sturdy trap for elusive woodland creatures.'},
+ {name:'Marshlight Tonic',skill:'Herblore',level:21,a:'Glowcap',qtyA:2,b:'Bog Ore',qtyB:1,out:'Marshlight Tonic',qty:1,xp:42,desc:'A glowing tonic used in rare marsh creature encounters.'},
+ {name:'Deep Rune',skill:'Runecrafting',level:28,a:'Moonroot',qtyA:2,b:'Deep Ore',qtyB:2,out:'Deep Rune',qty:1,xp:55,desc:'A concentrated rune for advanced crafting.'},
+ {name:'Leatherbound Vest',skill:'Smithing',level:1,a:'Meat',qtyA:8,b:'Ore',qtyB:5,out:'Leatherbound Vest',qty:1,xp:30,desc:'A simple protective vest made from hides and fitted metalwork.'},
+ {name:'Willowwood Sword',skill:'Smithing',level:1,a:'Wood',qtyA:8,b:'Ore',qtyB:3,out:'Willowwood Sword',qty:1,xp:35,desc:'A dependable first weapon.'},
+ {name:'Gatherer’s Hatchet',skill:'Smithing',level:5,a:'Wood',qtyA:6,b:'Ore',qtyB:4,out:'Gatherer’s Hatchet',qty:1,xp:40,desc:'A balanced tool that improves gathering.'},
+ {name:'Bronze Tool',skill:'Smithing',level:3,a:'Ore',qtyA:6,b:'Wood',qtyB:3,out:'Bronze Tool',qty:1,xp:25,desc:'A basic tool for early expeditions.'},
+ {name:'Ironbark Sword',skill:'Smithing',level:16,a:'Hardwood',qtyA:8,b:'Bog Ore',qtyB:5,out:'Ironbark Sword',qty:1,xp:90,desc:'A sturdy blade forged from dense wood and marsh ore.'},
+ {name:'Stoneguard Armor',skill:'Smithing',level:12,a:'Stone',qtyA:8,b:'Ore',qtyB:6,out:'Stoneguard Armor',qty:1,xp:75,desc:'Reliable protection made for the old ruins.'},
+ {name:'Runed Staff',skill:'Smithing',level:21,a:'Moonroot',qtyA:4,b:'Old Coin',qtyB:3,out:'Runed Staff',qty:1,xp:100,desc:'A spell focus carrying an old Greenlands rune.'},
+ {name:'Deepdelver Pick',skill:'Smithing',level:28,a:'Deep Ore',qtyA:6,b:'Hardwood',qtyB:5,out:'Deepdelver Pick',qty:1,xp:125,desc:'A durable tool for the deepest deposits.'}
+];
+Object.assign(gearDefs,{
+ 'Bronze Tool':{slot:'tool',icon:'⛏️',attack:0,defense:0,gather:.04,desc:'A simple Smithing-made tool that modestly improves gathering.'},
+ 'Stoneguard Armor':{slot:'armor',icon:'🛡️',attack:0,defense:10,desc:'Reliable protection made for the old ruins.'},
+ 'Deepdelver Pick':{slot:'tool',icon:'⛏️',attack:0,defense:0,gather:.14,desc:'A durable pick that improves gathering yields.'}
+});
+function production(){
+ const groups=['Smithing','Cooking','Crafting','Herblore','Fletching','Runecrafting','Hunter'];
+ return `<section class="panel"><h2>Willowbrook Workshop</h2><p class="muted">Gather materials, choose a recipe, and make useful supplies. All weapons, armor, and gathering tools are made with Smithing.</p>${groups.map(sk=>{let list=greenlandsRecipes.filter(r=>r.skill===sk);return `<h3 style="margin-top:16px">${sk}</h3><div class="grid">${list.map(r=>{let ready=lvl(sk)>=r.level&&has(r.a,r.qtyA)&&has(r.b,r.qtyB);let req=`${r.qtyA} ${r.a} + ${r.qtyB} ${r.b}`;return card(r.name,`${r.desc}<br><span class="small">${req} · ${sk} Lv. ${r.level} · ${r.xp} XP</span>`,btn(`Make ${r.qty} · ${r.out}`,`craftRecipe('${r.name}')`,!ready),false,`<span class="stat">${fmt(S.mats[r.a]||0)}/${r.qtyA} ${r.a}</span> <span class="stat">${fmt(S.mats[r.b]||0)}/${r.qtyB} ${r.b}</span> ${lvl(sk)<r.level?`<span class="stat locked">Requires Lv. ${r.level}</span>`:''}`)}).join('')}</div>`}).join('')}</section>`;
+}
+function craftRecipe(name){
+ const r=greenlandsRecipes.find(x=>x.name===name);if(!r)return;
+ if(lvl(r.skill)<r.level||!has(r.a,r.qtyA)||!has(r.b,r.qtyB)){log(`You do not meet the requirements to make ${name}.`);render();return;}
+ // Check both ingredients before consuming either one.
+ spend(r.a,r.qtyA);spend(r.b,r.qtyB);
+ if(gearDefs[r.out]){S.equipment=S.equipment||{};S.equipment[r.out]=(S.equipment[r.out]||0)+r.qty;}
+ else addMat(r.out,r.qty);
+ addXp(r.skill,r.xp);S.totalCrafted=(S.totalCrafted||0)+1;
+ log(`Made ${r.qty} ${r.out} with ${r.skill}.`);save();render();
+}
+// Preserve equipment from older saves while ensuring the Smithing inventory is always available.
+S.equipment=S.equipment||{};S.equipped=S.equipped||{};S.mats=S.mats||{};
+// World I story progression: clear, optional milestones that guide the first journey.
+const greenlandsStoryQuests=[
+ {id:'story_01',title:'Welcome to Willowbrook',desc:'Gather 10 Wheat in the Farmlands.',kind:'material',target:'Wheat',goal:10,gold:30,xp:35},
+ {id:'story_02',title:'A Useful Companion',desc:'Catch your first wild creature.',kind:'caught',goal:1,gold:45,xp:45},
+ {id:'story_03',title:'Tools for the Trail',desc:'Make a Capture Kit in the Workshop.',kind:'craftedItem',target:'Capture Kit',goal:1,gold:55,xp:55},
+ {id:'story_04',title:'Into the Woods',desc:'Discover the Whispering Woods.',kind:'region',target:1,goal:1,gold:65,xp:65},
+ {id:'story_05',title:'A Better Blade',desc:'Smith your first weapon.',kind:'smithWeapon',goal:1,gold:80,xp:80},
+ {id:'story_06',title:'River Secrets',desc:'Discover the Silverstream Riverlands.',kind:'region',target:2,goal:1,gold:90,xp:90},
+ {id:'story_07',title:'A Growing Collection',desc:'Catch five different Greenlands creatures.',kind:'caught',goal:5,gold:110,xp:110},
+ {id:'story_08',title:'Old Stones',desc:'Discover the Oldstone Ruins.',kind:'region',target:4,goal:1,gold:125,xp:125},
+ {id:'story_09',title:'Guardian of the Green',desc:'Defeat your first regional guardian.',kind:'guardians',goal:1,gold:175,xp:175},
+ {id:'story_10',title:'The Farther Wilds',desc:'Discover the Mistfen Marshes.',kind:'region',target:6,goal:1,gold:200,xp:200},
+ {id:'story_11',title:'A Rare Discovery',desc:'Catch a shiny creature.',kind:'shiny',goal:1,gold:250,xp:250},
+ {id:'story_12',title:'Beneath the Greenlands',desc:'Discover the Hollowdeep.',kind:'region',target:7,goal:1,gold:300,xp:300}
+];
+function storyQuestProgress(q){
+ if(q.kind==='material')return S.mats[q.target]||0;
+ if(q.kind==='caught')return Object.values(S.creatures||{}).filter(Boolean).length;
+ if(q.kind==='craftedItem')return S.mats[q.target]||0;
+ if(q.kind==='smithWeapon')return Object.entries(S.equipment||{}).filter(([n,v])=>v>0&&gearDefs[n]?.slot==='weapon').reduce((a,[n,v])=>a+v,0);
+ if(q.kind==='region')return S.discoveries?.includes(areas[q.target][0])?1:0;
+ if(q.kind==='guardians')return Object.values(S.bosses||{}).filter(x=>x?.defeated).length;
+ if(q.kind==='shiny')return Object.values(S.shiny||{}).filter(Boolean).length;
+ return 0;
+}
+function questJournal(){
+ const claimed=S.storyQuests||{};let firstOpen=greenlandsStoryQuests.findIndex(q=>!claimed[q.id]);
+ const cards=greenlandsStoryQuests.map((q,i)=>{let p=Math.min(q.goal,storyQuestProgress(q)),done=!!claimed[q.id],available=i===firstOpen||done,ready=available&&!done&&p>=q.goal;let action=done?'<span class="good">✓ Reward claimed</span>':!available?'<span class="small locked">Complete the previous milestone first</span>':ready?btn(`Claim · ${q.gold} gold`,`claimStoryQuest('${q.id}')`):`<span class="small">Progress: ${fmt(p)}/${q.goal}</span><div class="bar"><i style="width:${Math.min(100,p/q.goal*100)}%"></i></div>`;return card(`${done?'✓ ':''}${i+1}. ${q.title}`,q.desc,action,false,`<span class="stat">${q.gold} gold</span> <span class="stat">${q.xp} Achievement XP</span>`)}).join('');
+ return `<section class="panel"><h2>📜 The Greenlands Journey</h2><p class="muted">A simple trail of milestones introduces the world as you explore. Nothing expires, and these quests never block other activities.</p><div class="notice">${greenlandsStoryQuests.filter(q=>claimed[q.id]).length} / ${greenlandsStoryQuests.length} journey milestones completed.</div><div class="grid">${cards}</div></section>`;
+}
+function claimStoryQuest(id){let q=greenlandsStoryQuests.find(x=>x.id===id);if(!q)return;S.storyQuests=S.storyQuests||{};let index=greenlandsStoryQuests.findIndex(x=>x.id===id),next=greenlandsStoryQuests.findIndex(x=>!S.storyQuests[x.id]);if(S.storyQuests[id]||index!==next||storyQuestProgress(q)<q.goal)return;S.storyQuests[id]=true;S.gold+=q.gold;addXp('Achievement',q.xp);log(`Journey milestone complete: ${q.title}. +${q.gold} gold and ${q.xp} Achievement XP.`);save();render();}
+// Discoveries are recorded once, so map exploration contributes to permanent completion.
+function discoverLandmark(name){S.discoveries=S.discoveries||[];if(!S.discoveries.includes(name)){S.discoveries.push(name);log(`Discovered landmark: ${name}.`);return true;}return false;}
+const _goAreaJourney=goArea;
+goArea=function(i){_goAreaJourney(i);const landmarks=['Old Mill Meadow','The Foxglove Clearing','Silverstream Ford','Windbell Overlook','The Fallen Archive','Briarheart Hollow','Lanternfen Pool','The Rootdeep Chamber'];if(i>=0&&i<landmarks.length)discoverLandmark(landmarks[i]);save();};
+S.storyQuests=S.storyQuests||{};
+
+// Reliability and progression pass: regional progress counts every native creature,
+// not just the first creature listed for an area.
+function regionKillCount(i){return (regionEncounters[i]||[]).reduce((sum,name)=>sum+(S.kills[name]||0),0)}
+function guardianCard(){
+ const g=guardians[S.area],kills=regionKillCount(S.area),st=S.bosses[S.area]||{};
+ if(!g)return '';
+ if(st.defeated)return card(`🏆 ${g.name}`,`Guardian defeated. Artifact recorded: ${g.artifact}.`,null,false,'<span class="good">Region guardian conquered</span>');
+ const hp=st.hp||g.hp;
+ return card(`${g.emoji} ${g.name}`,`${g.desc} Guardian challenge unlocks after 10 victories anywhere in this region.`,kills>=10?`<div class="bar"><i style="width:${Math.max(0,hp/g.hp*100)}%"></i></div><p class="small">${fmt(hp)} / ${g.hp} health</p>${btn('Challenge Guardian','attackGuardian()')}`:`<span class="small locked">${Math.min(kills,10)}/10 regional victories</span>`,false,`<span class="stat">Unique artifact: ${g.artifact}</span>`)
+}
+function attackGuardian(){
+ const g=guardians[S.area],st=S.bosses[S.area]||{};
+ if(!g||st.defeated||regionKillCount(S.area)<10)return;
+ let hp=st.hp||g.hp;
+ const dmg=10+lvl('Attack')*2+lvl('Strength')+teamAttackPower()+(equippedBonus('weapon').attack||0)+(S.activeArtifacts||[]).reduce((n,a)=>n+artifactEffect(a).attack,0);
+ hp-=dmg;addXp('Attack',12+S.area*2);addXp('Strength',8+S.area);addXp('Slayer',12+S.area*2);
+ if(hp<=0){S.bosses[S.area]={hp:0,defeated:true};if(!S.artifacts.includes(g.artifact))S.artifacts.push(g.artifact);S.gold+=100+S.area*50;addXp('Achievement',100);log(`Guardian defeated: ${g.name}! Discovered artifact: ${g.artifact}.`)}
+ else{S.bosses[S.area]={hp};log(`You struck ${g.name} for ${fmt(dmg)} damage. The guardian remains.`)}
+ save();render();
+}
+// A region's next path opens after victories across its full wildlife roster.
+const _attackEnemyRegionProgress=attackEnemy;
+attackEnemy=function(){
+ const areaBefore=S.area;
+ _attackEnemyRegionProgress();
+ if(S.area===areaBefore&&regionKillCount(areaBefore)>=20&&areaBefore<7&&!S.unlocked.includes(areaBefore+1)){
+   S.unlocked.push(areaBefore+1);log(`The path to ${areas[areaBefore+1][0]} is now open.`);save();render();
+ }
+};
+// Each artifact has its own defined effect instead of accidentally sharing the first bonus.
+artifactEffect=function(name){
+ const i=guardians.findIndex(g=>g.artifact===name);
+ const effects=[{attack:2,gather:0,desc:'+2 combat damage'},{attack:0,gather:.05,desc:'+5% gathering yield'},{attack:3,gather:0,desc:'+3 combat damage'},{attack:0,gather:.08,desc:'+8% gathering yield'},{attack:4,gather:0,desc:'+4 combat damage'},{attack:0,gather:.1,desc:'+10% gathering yield'},{attack:5,gather:0,desc:'+5 combat damage'},{attack:7,gather:.05,desc:'+7 combat damage and +5% gathering'}];
+ return effects[i>=0?i:0];
+};
+// Prevent partial material loss when a house upgrade cannot be fully paid for.
+function build(n,m,a,m2,b){
+ if(!has(m,a)||!has(m2,b)){log(`You need ${a} ${m} and ${b} ${m2} to build ${n}.`);return;}
+ spend(m,a);spend(m2,b);S.buildings||={};S.buildings[n]=(S.buildings[n]||0)+1;addXp('Construction',30);log(`Built or upgraded ${n}.`);save();render();
+}
+// Hidden landmarks are optional discoveries revealed by searching a region.
+const hiddenLandmarks=['The Buried Seed Cache','The Moonlit Hollow','The Fisher’s Quiet Cove','The Windcarved Nest','The Sealed Archive','The Old Root Shrine','The Lantern Keeper’s Rest','The Forgotten Deepwell'];
+const _searchLocalLandmark=searchLocal;
+searchLocal=function(){
+ _searchLocalLandmark();
+ const name=hiddenLandmarks[S.area];S.hiddenDiscoveries||=[];
+ if(name&&!S.hiddenDiscoveries.includes(name)&&Math.random()<.12){S.hiddenDiscoveries.push(name);discoverLandmark(name);S.gold+=20+S.area*10;addXp('Achievement',15+S.area*5);log(`Secret discovered: ${name}. You found a small cache of ${20+S.area*10} gold.`);save();render();}
+};
+// Keep collection totals derived from the actual Greenlands roster.
+function compendium(){
+ const species=Object.keys(creatures),caught=species.filter(k=>S.creatures[k]).length,shiny=species.filter(k=>S.shiny[k]).length,defeated=species.filter(k=>(S.kills[k]||0)>0).length;
+ return `<section class="panel"><h2>Grand Compendium</h2><p class="muted">A permanent record of Greenlands discoveries. Your records remain through future world changes.</p><div class="grid">${card('Bestiary',`${defeated}/${species.length} species defeated.`,null)}${card('Companions',`${caught}/${species.length} species caught.`,null)}${card('Shiny Bestiary',`${shiny}/${species.length} shiny forms caught.`,null)}${card('Materials',`${Object.keys(S.mats).filter(k=>S.mats[k]>0).length} resource types collected.`,null)}${card('Locations',`${S.discoveries.length}/25 places discovered.`,null)}${card('Artifacts',`${(S.artifacts||[]).length}/8 regional artifacts found.`,null)}</div><h3 style="margin-top:18px">Creature Collection</h3><p class="small muted">Shiny creatures appear rarely in the wild (1 in 256). Catching one records its shiny form permanently.</p><div class="grid">${species.map(k=>{let c=creatures[k],owned=!!S.creatures[k],seen=(S.kills[k]||0)>0;return card(`${c.emoji} ${k}${S.shiny[k]?' ✨':''}`,owned?(S.shiny[k]?'Caught · Shiny':'Caught'):(seen?'Encountered':'Undiscovered'),null,false,`<span class="stat">${S.kills[k]||0} defeated</span>`)}).join('')}</div><h3 style="margin-top:18px">Regional Completion</h3><div class="grid">${regionEncounters.map((pool,i)=>{let n=pool.filter(k=>S.creatures[k]).length,total=pool.length;return card(areas[i][0],`${n}/${total} creatures caught · ${regionKillCount(i)} victories`,null,false,`<div class="bar"><i style="width:${total?n/total*100:0}%"></i></div><span class="small">${S.bosses[i]?.defeated?'Guardian defeated':'Guardian: '+Math.min(10,regionKillCount(i))+'/10 victories'}</span>`)}).join('')}</div><h3 style="margin-top:18px">Discoveries</h3><div class="grid">${S.discoveries.map(n=>card('📍 '+n,'Permanently recorded discovery.',null)).join('')}</div></section>`;
+}
+
+// Milestone counters track what was gathered or crafted over time, even after supplies are used.
+S.gatheredByMaterial=S.gatheredByMaterial||{};
+S.craftedItems=S.craftedItems||{};
+const _addMatMilestones=addMat;
+addMat=function(material,amount){_addMatMilestones(material,amount);S.gatheredByMaterial[material]=(S.gatheredByMaterial[material]||0)+amount;};
+const _craftRecipeMilestones=craftRecipe;
+craftRecipe=function(name){const before=S.totalCrafted||0;_craftRecipeMilestones(name);if((S.totalCrafted||0)>before){const r=greenlandsRecipes.find(x=>x.name===name);if(r)S.craftedItems[r.out]=(S.craftedItems[r.out]||0)+r.qty;}};
+storyQuestProgress=function(q){
+ if(q.kind==='material')return S.gatheredByMaterial[q.target]||0;
+ if(q.kind==='caught')return Object.values(S.creatures||{}).filter(Boolean).length;
+ if(q.kind==='craftedItem')return S.craftedItems?.[q.target]||0;
+ if(q.kind==='smithWeapon')return Object.entries(S.craftedItems||{}).filter(([n,v])=>v>0&&gearDefs[n]?.slot==='weapon').reduce((a,[n,v])=>a+v,0);
+ if(q.kind==='region')return S.discoveries?.includes(areas[q.target][0])?1:0;
+ if(q.kind==='guardians')return Object.values(S.bosses||{}).filter(x=>x?.defeated).length;
+ if(q.kind==='shiny')return Object.values(S.shiny||{}).filter(Boolean).length;
+ return 0;
+};
+// Offline gathering and optional auto-battle use the same rewards as active play.
+const _tickMilestones=tick;
+function simulateOfflineCombat(hours){
+ if(!S.autoCombat||hours<=0)return 0;
+ const swings=Math.floor(hours*1200); // one automatic attack every three seconds
+ let victories=0;
+ for(let i=0;i<swings;i++){
+  const e=currentEnemy();
+  if(S.encounterShiny){S.autoCombat=false;break;}
+  const damage=5+lvl('Attack')*1.4+lvl('Strength')*.8+teamAttackPower()+(equippedBonus('weapon').attack||0)+(S.activeArtifacts||[]).reduce((n,a)=>n+artifactEffect(a).attack,0);
+  S.enemyHp=(S.enemyHp||e.hp)-damage;
+  addXp('Attack',4+S.area);addXp('Strength',3+S.area);addXp('Defense',1+S.area);addXp('Vitality',1+S.area);
+  if(S.enemyHp<=0){
+   S.kills[e.name]=(S.kills[e.name]||0)+1;S.gold+=4+S.area*3;
+   addMat(areas[S.area][4],1+Math.floor(Math.random()*2));
+   if(Math.random()<.25)addMat(areas[S.area][5],1);
+   addXp('Slayer',5+S.area*2);S.companionXp||={};
+   S.team.forEach(k=>S.companionXp[k]=(S.companionXp[k]||0)+15);
+   S.enemyHp=0;S.encounter='';S.encounterArea=-1;victories++;
+   if(S.area<7&&regionKillCount(S.area)>=20&&!S.unlocked.includes(S.area+1))S.unlocked.push(S.area+1);
+  }
+ }
+ return victories;
+}
+tick=function(){
+ const now=Date.now(),elapsed=Math.max(0,Math.min((now-(S.last||now))/3600000,S.settings.offlineCap||8));
+ if(elapsed>0.002){
+  for(const [sk,act] of Object.entries(S.activities||{})){
+   const rate=(sk==='Mining'?2:sk==='Woodcutting'?2.2:sk==='Fishing'?1.8:sk==='Farming'?2.5:1.3)*(1+(lvl(sk)-1)*.01)*skillBonus()*companionGatherMultiplier()*(1+(equippedBonus('tool').gather||0)+(S.activeArtifacts||[]).reduce((n,a)=>n+artifactEffect(a).gather,0));
+   const amount=Math.floor(rate*elapsed*10)/10;S.gatheredByMaterial[act.mat]=(S.gatheredByMaterial[act.mat]||0)+amount;
+  }
+  const awayVictories=simulateOfflineCombat(elapsed);
+  _tickMilestones();
+  if(awayVictories>0){S.log.unshift(`While away: auto-battle won ${fmt(awayVictories)} encounters.`);S.log=S.log.slice(0,80);}
+  if(S.encounterShiny){S.autoCombat=false;S.log.unshift(`✨ A shiny ${S.encounter} appeared while you were away! Auto-battle paused so you can try to catch it.`);S.log=S.log.slice(0,80);}
+  save();
+ }else _tickMilestones();
+};
+
+// Final usability pass: keep map requirements honest and make idle combat optional.
+function areaCard(a,i){
+ const open=canAccessArea(i), route=regionSkillRoutes[i];
+ const routeText=route?` or ${route[0]} level ${route[1]}`:'';
+ const requirement=i===0?'Starting region':`20 victories in the previous region${routeText}`;
+ return card(`${a[1]} ${a[0]}`,`${a[2]} ${open?'Available now':`Unlock: ${requirement}.`}`,open?btn('Explore',`goArea(${i})`):`<span class="small locked">🔒 ${requirement}</span>`,false,`<span class="stat">${open?'Available':'Locked'}</span>`);
+}
+function toggleAutoCombat(){S.autoCombat=!S.autoCombat;log(S.autoCombat?'Auto-battle started. You can keep gathering while your team fights.':'Auto-battle paused.');save();render();}
+const _combatBeforeAuto=combat;
+combat=function(){
+ let html=_combatBeforeAuto();
+ const control=`<div class="notice"><b>Auto-battle:</b> ${S.autoCombat?'Running':'Paused'} · ${btn(S.autoCombat?'Pause Auto-battle':'Start Auto-battle','toggleAutoCombat()')} <span class="small">One attack every 3 seconds. Manual attacks are faster.</span></div>`;
+ return html.replace('<h3>Area Progress</h3>',`${control}<h3>Area Progress</h3>`);
+};
+// Auto-battle is optional and can run alongside gathering and production.
+setInterval(()=>{if(S.autoCombat&&!S.encounterShiny)attackEnemy();},3000);
+
+// Farming and Construction pass: small, understandable crop plots that grow while away.
+S.farmPlots=Array.isArray(S.farmPlots)?S.farmPlots:[null];
+S.buildings=S.buildings||{};
+function gardenPlotCount(){return Math.min(4,1+(S.buildings.Garden||0));}
+function cropDefinitions(){return [
+ {id:'Wheat',name:'Wheat',emoji:'🌾',level:1,seed:'Wheat',cost:2,minutes:10,yield:6,bonus:'Wild Herb'},
+ {id:'Hillflower',name:'Hillflower',emoji:'🌼',level:8,seed:'Hillflower',cost:2,minutes:20,yield:5,bonus:'Wild Herb'},
+ {id:'Moonroot',name:'Moonroot',emoji:'🌙',level:21,seed:'Moonroot',cost:2,minutes:35,yield:4,bonus:'Glowcap'}
+];}
+function ensureFarmPlots(){let n=gardenPlotCount();while(S.farmPlots.length<n)S.farmPlots.push(null);if(S.farmPlots.length>n)S.farmPlots.length=n;}
+function farm(){
+ ensureFarmPlots();let crops=cropDefinitions();
+ let plots=S.farmPlots.map((plot,i)=>{
+  if(!plot)return card(`🌱 Plot ${i+1}`,'Empty plot. Choose a crop to plant.',crops.filter(c=>lvl('Farming')>=c.level).map(c=>btn(`${c.emoji} Plant ${c.name}`,`plantCrop(${i},'${c.id}')`,!has(c.seed,c.cost))).join(' '),false,`<span class="small">Available Farming level: ${lvl('Farming')}</span>`);
+  let c=crops.find(x=>x.id===plot.crop)||crops[0],ready=Date.now()>=plot.readyAt,remaining=Math.max(0,Math.ceil((plot.readyAt-Date.now())/60000));
+  return card(`${c.emoji} ${c.name} · Plot ${i+1}`,ready?'Ready to harvest!':`Growing · about ${remaining} minute${remaining===1?'':'s'} remaining.`,ready?btn('Harvest',`harvestCrop(${i})`):`<div class="bar"><i style="width:${Math.min(100,Math.max(0,(Date.now()-plot.plantedAt)/(plot.readyAt-plot.plantedAt)*100))}%"></i></div><span class="small">Growing while you explore or are away.</span>`,false,`<span class="stat">Harvest: ${c.yield} ${c.name}</span>`);
+ }).join('');
+ return `<section class="panel"><h2>🌱 Willowbrook Garden</h2><p class="muted">Plant a crop, let it grow while you do other things, then harvest it. Farming stays simple: one crop per plot, no watering or daily upkeep.</p><div class="notice">Farming level ${lvl('Farming')} · ${S.farmPlots.filter(Boolean).length}/${gardenPlotCount()} plots growing · ${gardenPlotCount()} total plots. Build a Garden in your Player Home to unlock another plot (up to four).</div><div class="grid">${plots}</div><h3 style="margin-top:18px">Crop Guide</h3><div class="grid">${crops.map(c=>card(`${c.emoji} ${c.name}`,`Farming level ${c.level} · ${c.minutes} minutes · Harvests ${c.yield} ${c.name}${c.bonus?` with a chance of ${c.bonus}`:''}.`,null,false)).join('')}</div></section>`;
+}
+function plantCrop(index,id){
+ ensureFarmPlots();let c=cropDefinitions().find(x=>x.id===id);if(!c||index<0||index>=gardenPlotCount()||S.farmPlots[index]||lvl('Farming')<c.level||!spend(c.seed,c.cost))return;
+ let duration=c.minutes*60000*Math.max(.55,1-Math.max(0,lvl('Farming')-c.level)*.005);
+ S.farmPlots[index]={crop:id,plantedAt:Date.now(),readyAt:Date.now()+duration};
+ addXp('Farming',3);log(`Planted ${c.name} in Garden plot ${index+1}.`);save();render();
+}
+function harvestCrop(index){
+ ensureFarmPlots();let plot=S.farmPlots[index];if(!plot||Date.now()<plot.readyAt)return;
+ let c=cropDefinitions().find(x=>x.id===plot.crop)||cropDefinitions()[0];let amount=c.yield+Math.floor(Math.random()*3)+Math.floor(lvl('Farming')/10);
+ addMat(c.id,amount);if(c.bonus&&Math.random()<.35)addMat(c.bonus,1);addXp('Farming',12+c.level);S.farmPlots[index]=null;
+ log(`Harvested ${amount} ${c.name}${c.bonus?' and checked for bonus herbs':''}.`);save();render();
+}
+// Construction rooms have clear, modest effects; the Garden is the main farming unlock.
+function house(){
+ const rooms=[
+  ['Storage','Extends the maximum offline progress window by one hour per upgrade.','Wood',10,'Stone',5,'Offline cap: '+(S.settings.offlineCap||8)+' hours'],
+  ['Workshop','Improves experience from making production recipes.','Wood',15,'Ore',8,'Crafting XP bonus: '+((S.buildings.Workshop||0)*5)+'%'],
+  ['Trophy Room','A place to display guardian trophies and rare discoveries.','Wood',20,'Stone',12,'Built: '+(S.buildings['Trophy Room']||0)],
+  ['Garden','Adds one crop plot, up to four total.','Wheat',10,'Wood',8,`${gardenPlotCount()} crop plots`],
+  ['Menagerie','A home for the companions you have collected.','Wood',18,'Meat',5,'Built: '+(S.buildings.Menagerie||0)],
+  ['Training Grounds','Improves combat skill experience.','Stone',15,'Wood',15,'Combat XP bonus: '+((S.buildings['Training Grounds']||0)*2)+'%']
+ ];
+ return `<section class="panel"><h2>Player Home</h2><p class="muted">Build useful rooms with Construction. Upgrades are permanent and do not reset when you change activities.</p><div class="grid">${rooms.map(([n,d,m,a,m2,b,effect])=>card(n,d,btn((S.buildings[n]||0)?'Upgrade':'Build',`build('${n}','${m}',${a},'${m2}',${b})`,!has(m,a)||!has(m2,b)||((n==='Garden'&&(S.buildings.Garden||0)>=3)||(n==='Storage'&&(S.buildings.Storage||0)>=4))),false,`<span class="small">${a} ${m} + ${b} ${m2}</span><br><span class="stat">${effect}</span>`)).join('')}</div><div class="notice">Your garden crops continue growing while you are away. Storage upgrades extend offline progress from 8 hours, up to 12 hours.</div><p class="small">Completed structures: ${Object.entries(S.buildings).map(([n,v])=>`${n} × ${v}`).join(' · ')||'None yet'}</p>${farm()}</section>`;
+}
+function build(n,m,a,m2,b){
+ if(!has(m,a)||!has(m2,b)){log(`You need ${a} ${m} and ${b} ${m2} to build ${n}.`);return;}
+ if(n==='Garden'&&(S.buildings.Garden||0)>=3){log('Your Garden already has the maximum of four plots.');return;}
+ if(n==='Storage'&&(S.buildings.Storage||0)>=4){log('Storage is already at its maximum offline capacity.');return;}
+ spend(m,a);spend(m2,b);S.buildings[n]=(S.buildings[n]||0)+1;ensureFarmPlots();
+ if(n==='Storage')S.settings.offlineCap=Math.min(12,8+S.buildings.Storage);
+ addXp('Construction',30+10*(S.buildings[n]-1));log(`${n} ${S.buildings[n]>1?'upgraded':'built'}!`);save();render();
+}
+// Workshop and Training Grounds bonuses are small, automatic, and never required.
+const _addXpHome=addXp;
+addXp=function(skill,amount){let bonus=1;if(['Attack','Strength','Defense','Vitality','Ranged','Magic','Slayer'].includes(skill))bonus+=(S.buildings?.['Training Grounds']||0)*.02;if(['Crafting','Smithing','Cooking','Herblore','Fletching','Runecrafting'].includes(skill))bonus+=(S.buildings?.Workshop||0)*.05;_addXpHome(skill,Math.floor(amount*bonus));};
+// Active companion roles also support general progression.
+const _addXpCompanionRoles=addXp;
+addXp=function(skill,amount){
+ let multiplier=1+activeRoleCount('Support')*.03;
+ if(skill==='Defense')multiplier+=activeRoleCount('Defense')*.05;
+ _addXpCompanionRoles(skill,Math.floor(amount*multiplier));
+};
+const _companionsWithRoleBonuses=companions;
+companions=function(){
+ let html=_companionsWithRoleBonuses();
+ return html.replace('</p><div class="notice">Active team:', `</p><div class="notice"><b>Active team bonuses:</b> ${companionBonusSummary()}</div><div class="notice">Active team:`);
+};
+// Keep farming available as a dedicated, simple screen without adding another tab.
+const _gatheringBeforeFarm=gathering;
+gathering=function(){let html=_gatheringBeforeFarm();return html.replace('</section>',`<div class="notice"><b>Want to grow crops?</b> ${btn('Open Garden',"setTab('House')")} Find the Garden in your Player Home to plant and harvest crops.</div></section>`);};
+
+// Companion role bonuses: small, automatic effects from the three active companions.
+// This keeps companions useful outside combat without adding another resource or menu.
+function activeRoleCount(role){
+ return (S.team||[]).filter(name=>S.creatures?.[name] && creatures[name]?.role===role).length;
+}
+function teamAttackPower(){
+ const raw=(S.team||[]).reduce((sum,name)=>{
+  const c=creatures[name];
+  return sum+(c?.atk||0)+Math.floor(Math.max(0,companionLevel(name)-1)/5);
+ },0);
+ return raw*(1+activeRoleCount('Combat')*.04);
+}
+function companionGatherMultiplier(){return 1+activeRoleCount('Gathering')*.05;}
+function companionDiscoveryChance(base){return Math.min(.92,base+activeRoleCount('Discovery')*.05);}
+function companionBonusSummary(){
+ const parts=[];
+ if(activeRoleCount('Combat'))parts.push(`+${activeRoleCount('Combat')*4}% companion damage`);
+ if(activeRoleCount('Gathering'))parts.push(`+${activeRoleCount('Gathering')*5}% gathering yield`);
+ if(activeRoleCount('Support'))parts.push(`+${activeRoleCount('Support')*3}% skill XP`);
+ if(activeRoleCount('Defense'))parts.push(`+${activeRoleCount('Defense')*5}% Defense XP`);
+ if(activeRoleCount('Discovery'))parts.push(`+${activeRoleCount('Discovery')*5}% search finds`);
+ return parts.length?parts.join(' · '):'Add companions to your active team to gain their role bonuses.';
+}
+// Apply role bonuses consistently to active and offline combat calculations.
+
+// Reliability pass: protect rare encounters and keep their capture records consistent.
+S.shiny=S.shiny||{};
+const _attackWithShinyProtection=attackEnemy;
+attackEnemy=function(){
+ // Resolve the encounter before an auto-battle swing. If it is shiny, stop first.
+ currentEnemy();
+ if(S.autoCombat&&S.encounterShiny){
+  S.autoCombat=false;
+  log(`✨ A shiny ${S.encounter} appeared! Auto-battle paused so you can catch it.`);
+  save();render();return;
+ }
+ _attackWithShinyProtection();
+};
+const _simulateOfflineWithShinyProtection=simulateOfflineCombat;
+simulateOfflineCombat=function(hours){
+ if(!S.autoCombat||hours<=0)return 0;
+ const swings=Math.floor(hours*1200);let victories=0;
+ for(let i=0;i<swings;i++){
+  const e=currentEnemy();
+  // Encounter generation can happen on this very swing, so check immediately.
+  if(S.encounterShiny){S.autoCombat=false;break;}
+  const damage=5+lvl('Attack')*1.4+lvl('Strength')*.8+teamAttackPower()+(equippedBonus('weapon').attack||0)+(S.activeArtifacts||[]).reduce((n,a)=>n+artifactEffect(a).attack,0);
+  S.enemyHp=(S.enemyHp||e.hp)-damage;
+  addXp('Attack',4+S.area);addXp('Strength',3+S.area);addXp('Defense',1+S.area);addXp('Vitality',1+S.area);
+  if(S.enemyHp<=0){
+   S.kills[e.name]=(S.kills[e.name]||0)+1;S.gold+=4+S.area*3;
+   addMat(areas[S.area][4],1+Math.floor(Math.random()*2));
+   if(Math.random()<.25)addMat(areas[S.area][5],1);
+   addXp('Slayer',5+S.area*2);S.companionXp||={};
+   S.team.forEach(k=>S.companionXp[k]=(S.companionXp[k]||0)+15);
+   S.enemyHp=0;S.encounter='';S.encounterArea=-1;S.encounterShiny=false;victories++;
+   if(S.area<7&&regionKillCount(S.area)>=20&&!S.unlocked.includes(S.area+1))S.unlocked.push(S.area+1);
+  }
+ }
+ return victories;
+};
+const _captureWithShinyCleanup=captureEnemy;
+captureEnemy=function(){
+ const name=currentEnemy().name,wasShiny=!!S.encounterShiny,wasOwned=!!S.creatures[name];
+ _captureWithShinyCleanup();
+ if(!wasOwned&&S.creatures[name]){
+  if(wasShiny){S.shiny[name]=true;log(`✨ Shiny ${name} permanently registered in the Shiny Bestiary.`);}
+  S.encounter='';S.encounterArea=-1;S.encounterShiny=false;S.enemyHp=0;
+  save();render();
+ }
+};
+
+// Final progression consistency pass: skill-route map unlocks must work when selected.
+const _goAreaBeforeRouteFix=goArea;
+goArea=function(i){
+ if(!canAccessArea(i))return;
+ if(!S.unlocked.includes(i))S.unlocked.push(i);
+ _goAreaBeforeRouteFix(i);
+};
+// Keep the village collection counter tied to the real 40-species roster (not an old placeholder).
+const _homeBeforeRosterFix=home;
+home=function(){return _homeBeforeRosterFix().replace(/>(\d+)\/8<\/b>/,`>$1/${greenlandsCollectionCount()}</b>`).replace('Creature species discovered','Creature forms registered')};
+// Ensure old saves receive the fields used by current progression and collection systems.
+S.gatheredByMaterial=S.gatheredByMaterial||{};
+S.craftedItems=S.craftedItems||{};
+S.storyQuests=S.storyQuests||{};
+S.hiddenDiscoveries=S.hiddenDiscoveries||[];
+S.companionXp=S.companionXp||{};
+S.activeArtifacts=S.activeArtifacts||[];
+S.bosses=S.bosses||{};
+S.buildings=S.buildings||{};
+S.farmPlots=Array.isArray(S.farmPlots)?S.farmPlots:[null];
+S.settings=S.settings||{offlineCap:8};
+S.settings.offlineCap=S.settings.offlineCap||8;
+
+// Real-life progression now has direct, readable effects across the fantasy game.
+// Achievement improves XP from every fantasy skill; it never multiplies its own XP.
+const _addXpBeforeRealLifeBonuses=addXp;
+addXp=function(skill,amount){
+ let multiplier=1;
+ const fantasySkills=skillNames.slice(0,19);
+ if(fantasySkills.includes(skill)) multiplier+=Math.max(0,lvl('Achievement')-1)*.002;
+ if(skill==='Vitality') multiplier+=Math.max(0,lvl('Real-life Vitality')-1)*.002;
+ _addXpBeforeRealLifeBonuses(skill,Math.floor(amount*multiplier));
+};
+// Connection strengthens the active companions' contribution without adding a new menu or currency.
+const _teamAttackBeforeConnection=teamAttackPower;
+teamAttackPower=function(){return _teamAttackBeforeConnection()*(1+Math.max(0,lvl('Connection')-1)*.001)};
+const _gatherBeforeConnection=companionGatherMultiplier;
+companionGatherMultiplier=function(){return _gatherBeforeConnection()*(1+Math.max(0,lvl('Connection')-1)*.001)};
+const _discoveryBeforeConnection=companionDiscoveryChance;
+companionDiscoveryChance=function(base){return Math.min(.95,_discoveryBeforeConnection(base)+(Math.max(0,lvl('Connection')-1)*.001))};
+const _realLifeScreenBeforeBenefits=realLife;
+realLife=function(){
+ const html=_realLifeScreenBeforeBenefits();
+ const achievementBonus=(Math.max(0,lvl('Achievement')-1)*.2).toFixed(1);
+ const vitalityBonus=(Math.max(0,lvl('Real-life Vitality')-1)*.2).toFixed(1);
+ const connectionBonus=(Math.max(0,lvl('Connection')-1)*.1).toFixed(1);
+ return html.replace('</section>',`<div class="notice"><b>Your current real-life benefits</b><br>Achievement: +${achievementBonus}% XP across all 19 fantasy skills.<br>Vitality: +${vitalityBonus}% combat Vitality XP.<br>Connection: +${connectionBonus}% companion effectiveness.</div></section>`);
+};
+
+// Regional collection rewards: completing a region's native catch list grants one
+// permanent, automatic reward. No extra currency, menu, or repeatable grind.
+S.regionRewards=S.regionRewards||{};
+function checkRegionalCollectionRewards(){
+ let newlyCompleted=0;
+ regionEncounters.forEach((pool,i)=>{
+  if(!S.regionRewards[i]&&pool.length>0&&pool.every(name=>!!S.creatures[name])){
+   S.regionRewards[i]=true;
+   const gold=125+i*75,achievementXp=100+i*50;
+   S.gold+=gold;addXp('Achievement',achievementXp);newlyCompleted++;
+   S.log.unshift(`Regional collection complete: ${areas[i][0]}! +${gold} gold and ${achievementXp} Achievement XP.`);
+  }
+ });
+ if(newlyCompleted)S.log=S.log.slice(0,80);
+ return newlyCompleted;
+}
+const _captureBeforeRegionalReward=captureEnemy;
+captureEnemy=function(){_captureBeforeRegionalReward();checkRegionalCollectionRewards();save();render()};
+const _compendiumBeforeRegionalRewards=compendium;
+compendium=function(){
+ const html=_compendiumBeforeRegionalRewards();
+ const progress=regionEncounters.map((pool,i)=>{
+  const caught=pool.filter(name=>!!S.creatures[name]).length,complete=!!S.regionRewards[i];
+  return card(`${complete?'🏅':'📘'} ${areas[i][0]}`,`${caught}/${pool.length} native creatures caught.`,complete?'<span class="good">Collection reward earned</span>':`<span class="small">Reward: ${125+i*75} gold + ${100+i*50} Achievement XP</span>`,false,`<div class="bar"><i style="width:${caught/pool.length*100}%"></i></div>`);
+ }).join('');
+ return html.replace('<h3 style="margin-top:18px">Discoveries</h3>',`<h3 style="margin-top:18px">Regional Collection Rewards</h3><p class="small muted">Catch every native creature in a region to earn its one-time completion reward.</p><div class="grid">${progress}</div><h3 style="margin-top:18px">Discoveries</h3>`);
+};
+// Reconcile completed collections in existing saves without ever paying twice.
+checkRegionalCollectionRewards();
+
+// Completionist overview: one concise checklist for the first world's major goals.
+function completionRow(label,done,total){
+ const pct=total?Math.min(100,done/total*100):0;
+ return `<div class="card"><div class="row"><b>${label}</b><span class="small">${fmt(done)} / ${fmt(total)}</span></div><div class="bar"><i style="width:${pct}%"></i></div></div>`;
+}
+const _compendiumBeforeWorldCompletion=compendium;
+compendium=function(){
+ const baseSpecies=Object.keys(creatures).filter(name=>!Object.values(evolutions).some(e=>e.name===name));
+ const allForms=Object.keys(creatures);
+ const discoveredRegions=areas.filter(a=>(S.discoveries||[]).includes(a[0])).length;
+ const guardiansWon=Object.values(S.bosses||{}).filter(x=>x?.defeated).length;
+ const storyDone=greenlandsStoryQuests.filter(q=>S.storyQuests?.[q.id]).length;
+ const recipesMade=greenlandsRecipes.filter(r=>(S.craftedItems?.[r.out]||0)>0).length;
+ const hiddenFound=(S.hiddenDiscoveries||[]).length;
+ const rewardsEarned=Object.values(S.regionRewards||{}).filter(Boolean).length;
+ const caught=baseSpecies.filter(name=>S.creatures?.[name]).length;
+ const shiny=allForms.filter(name=>S.shiny?.[name]).length;
+ const panel=`<h3 style="margin-top:18px">World I Completion</h3><p class="small muted">A straightforward checklist of Greenlands goals. Optional shiny hunting and secrets are tracked separately from story progression.</p><div class="grid">${completionRow('Wild creatures caught',caught,baseSpecies.length)}${completionRow('Shiny forms registered',shiny,allForms.length)}${completionRow('Regional guardians defeated',guardiansWon,guardians.length)}${completionRow('Regional collection rewards',rewardsEarned,areas.length)}${completionRow('Regions discovered',discoveredRegions,areas.length)}${completionRow('Hidden landmarks found',hiddenFound,hiddenLandmarks.length)}${completionRow('Journey milestones claimed',storyDone,greenlandsStoryQuests.length)}${completionRow('Recipes crafted at least once',recipesMade,greenlandsRecipes.length)}${completionRow('Regional artifacts found',(S.artifacts||[]).length,guardians.length)}</div>`;
+ return _compendiumBeforeWorldCompletion().replace('<h2>Grand Compendium</h2>',`<h2>Grand Compendium</h2>${panel}`);
+};
+
+// Map clarity pass: show local collection and guardian progress directly on each region card.
+areaCard=function(a,i){
+ const open=canAccessArea(i),pool=regionEncounters[i]||[],caught=pool.filter(name=>!!S.creatures[name]).length;
+ const kills=regionKillCount(i),guardianDone=!!S.bosses?.[i]?.defeated,route=regionSkillRoutes[i];
+ const requirement=i===0?'Starting region':`20 victories in ${areas[i-1][0]}${route?` or ${route[0]} level ${route[1]}`:''}`;
+ const status=open?'Available':`Locked · ${requirement}`;
+ const guardian=guardianDone?'Guardian defeated':`Guardian ${Math.min(10,kills)}/10 victories`;
+ return card(`${a[1]} ${a[0]}`,`${a[2]}<br><span class="small">${caught}/${pool.length} native creatures caught · ${guardian}</span>`,open?btn('Explore',`goArea(${i})`):`<span class="small locked">🔒 ${requirement}</span>`,false,`<span class="stat">${status}</span><div class="bar"><i style="width:${pool.length?caught/pool.length*100:0}%"></i></div>`);
+};
+
+// Final offline-progression correction: award the actual gathered materials and XP.
+// Earlier tick overrides updated lifetime counters but could omit inventory and skill XP.
+const _tickBeforeInventoryAward=tick;
+tick=function(){
+ const now=Date.now();
+ const capHours=Math.max(1,Math.min(12,Number(S.settings?.offlineCap)||8));
+ const elapsed=Math.max(0,Math.min((now-(S.last||now))/3600000,capHours));
+ if(elapsed>0.002){
+  const summaries=[];
+  for(const [sk,act] of Object.entries(S.activities||{})){
+   if(!act||!act.mat)continue;
+   const baseRate=sk==='Mining'?2:sk==='Woodcutting'?2.2:sk==='Fishing'?1.8:sk==='Farming'?2.5:1.3;
+   const rate=baseRate*(1+(lvl(sk)-1)*.01)*skillBonus()*companionGatherMultiplier()*(1+(equippedBonus('tool').gather||0)+(S.activeArtifacts||[]).reduce((n,a)=>n+artifactEffect(a).gather,0));
+   const amount=Math.floor(rate*elapsed*10)/10;
+   if(amount>0){
+    addMat(act.mat,amount);
+    addXp(sk,Math.max(1,Math.floor(elapsed*rate*2)));
+    summaries.push(`${fmt(amount)} ${act.mat}`);
+   }
+  }
+  const awayVictories=simulateOfflineCombat(elapsed);
+  const passiveGold=Math.floor(elapsed*4);
+  if(passiveGold>0)S.gold+=passiveGold;
+  if(summaries.length||awayVictories||passiveGold){
+   S.log.unshift(`While away (${elapsed.toFixed(1)}h): ${summaries.length?summaries.join(', '):'gathering idle'}${awayVictories?`; ${fmt(awayVictories)} combat victories`:''}${passiveGold?`; ${fmt(passiveGold)} gold`:''}.`);
+   S.log=S.log.slice(0,80);
+  }
+  if(S.encounterShiny){S.autoCombat=false;S.log.unshift(`✨ A shiny ${S.encounter} appeared while you were away! Auto-battle paused so you can try to catch it.`);S.log=S.log.slice(0,80);}
+ }
+ S.last=now;
+ localStorage.setItem('greenlands-save',JSON.stringify(S));
+};
+
+// Save-shape migration keeps older playthroughs safe as new systems are added.
+function normalizeGreenlandsSave(){
+ const maps=['xp','mats','kills','creatures','shiny','equipment','equipped','activities','quests','storyQuests','realLife','discoveries','bosses','artifacts','activeArtifacts','companionXp','buildings','regionRewards','gatheredByMaterial','craftedItems','settings'];
+ for(const key of maps){
+  const arrayKeys=['discoveries','artifacts','activeArtifacts'];
+  if(arrayKeys.includes(key)){if(!Array.isArray(S[key]))S[key]=[];}
+  else if(!S[key]||typeof S[key]!=='object')S[key]={};
+ }
+ if(!Array.isArray(S.team))S.team=[];
+ if(!Array.isArray(S.unlocked))S.unlocked=[0];
+ if(!Array.isArray(S.log))S.log=[];
+ if(!Array.isArray(S.farmPlots))S.farmPlots=[null];
+ S.unlocked=[...new Set([0,...S.unlocked.filter(i=>Number.isInteger(i)&&i>=0&&i<areas.length)])];
+ S.team=S.team.filter(name=>!!S.creatures[name]).slice(0,3);
+ S.activeArtifacts=S.activeArtifacts.filter(name=>S.artifacts.includes(name)).slice(0,artifactSlots());
+ S.area=Number.isInteger(S.area)?cap(S.area,0,areas.length-1):0;
+ S.gold=Number.isFinite(Number(S.gold))?Math.max(0,Number(S.gold)):80;
+ S.sessionXp={};S.sessionStartedAt=Date.now();
+ S.settings.offlineCap=cap(Number(S.settings.offlineCap)||8,8,12);
+ for(const [name,value] of Object.entries(defaultState().mats))if(!Number.isFinite(Number(S.mats[name])))S.mats[name]=value;
+}
+normalizeGreenlandsSave();
+
+// Startup is intentionally last so every system above is ready before rendering.
+tick();render();setInterval(()=>{tick();renderTop()},30000);
+
+</script></body></html>
